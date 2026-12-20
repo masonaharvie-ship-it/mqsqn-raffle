@@ -22,6 +22,7 @@ public final class RaffleConfig {
     public static String keyword = "enter";
     public static String prize = "Mystery Prize";
     public static String tiktokUsername = "";
+    public static String tiktokApiKey = "";
     public static int durationSeconds = 300;
     public static boolean showHud = true;
     public static boolean sounds = true;
@@ -92,6 +93,7 @@ public final class RaffleConfig {
         keyword = validKeyword(kw) ? kw : "enter";
         prize = p.getProperty("prize", prize);
         tiktokUsername = normalizeUsername(p.getProperty("tiktok.username", ""));
+        tiktokApiKey = p.getProperty("tiktok.apikey", "").trim();
         int d = parseDuration(p.getProperty("duration.seconds", String.valueOf(durationSeconds)));
         durationSeconds = d < 0 ? 300 : d;
         showHud = Boolean.parseBoolean(p.getProperty("hud.visible", "true"));
@@ -116,6 +118,7 @@ public final class RaffleConfig {
         p.setProperty("keyword", keyword);
         p.setProperty("prize", prize);
         p.setProperty("tiktok.username", tiktokUsername);
+        p.setProperty("tiktok.apikey", tiktokApiKey);
         p.setProperty("duration.seconds", String.valueOf(durationSeconds));
         p.setProperty("hud.visible", String.valueOf(showHud));
         p.setProperty("sounds", String.valueOf(sounds));

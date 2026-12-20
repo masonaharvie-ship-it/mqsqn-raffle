@@ -54,7 +54,11 @@ public final class TikTokConnector {
         disconnect();
         status = "CONNECTING @" + user;
         try {
+            final String apiKey = RaffleConfig.tiktokApiKey;
             client = TikTokLive.newClient(user)
+                    .configure(settings -> {
+                        if (!apiKey.isEmpty()) settings.setApiKey(apiKey);
+                    })
                     .onConnected((live, event) -> {
                         connected = true;
                         status = "CONNECTED @" + user;
