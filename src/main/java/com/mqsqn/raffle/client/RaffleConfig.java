@@ -26,6 +26,7 @@ public final class RaffleConfig {
     public static boolean showHud = true;
     public static boolean sounds = true;
     public static boolean autoPick = true;
+    public static RaffleManager.Mode mode = RaffleManager.Mode.RANDOM;
     public static int hudX = 8;
     public static int hudY = 8;
     public static float hudScale = 1.0f;
@@ -96,6 +97,7 @@ public final class RaffleConfig {
         showHud = Boolean.parseBoolean(p.getProperty("hud.visible", "true"));
         sounds = Boolean.parseBoolean(p.getProperty("sounds", "true"));
         autoPick = Boolean.parseBoolean(p.getProperty("auto.pick", "true"));
+        mode = RaffleManager.Mode.fromName(p.getProperty("raffle.mode", "RANDOM"));
         hudX = parseInt(p.getProperty("hud.x"), hudX);
         hudY = parseInt(p.getProperty("hud.y"), hudY);
         try {
@@ -118,6 +120,7 @@ public final class RaffleConfig {
         p.setProperty("hud.visible", String.valueOf(showHud));
         p.setProperty("sounds", String.valueOf(sounds));
         p.setProperty("auto.pick", String.valueOf(autoPick));
+        p.setProperty("raffle.mode", mode.name());
         p.setProperty("hud.x", String.valueOf(hudX));
         p.setProperty("hud.y", String.valueOf(hudY));
         p.setProperty("hud.scale", String.valueOf(hudScale));

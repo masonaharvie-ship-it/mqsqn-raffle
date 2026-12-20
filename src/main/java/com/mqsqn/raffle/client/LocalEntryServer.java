@@ -19,10 +19,10 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * Loopback-only listener (127.0.0.1) that the TikTok bridge script connects to.
  * Protocol: one JSON object per line, each carrying the shared bridge token.
  *   {"token":"..","type":"heartbeat","status":"CONNECTED @name"}
- *   {"token":"..","type":"comment","username":"someone","comment":"enter"}
+ *   {"token":"..","type":"comment","username":"someone","nickname":"Some One","comment":"enter"}
  */
 public final class LocalEntryServer {
-    public record EntryMessage(String username, String comment) {}
+    public record EntryMessage(String username, String nickname, String comment) {}
 
     public static final ConcurrentLinkedQueue<EntryMessage> INCOMING = new ConcurrentLinkedQueue<>();
     public static volatile long lastHeartbeat = 0;
@@ -88,9 +88,10 @@ public final class LocalEntryServer {
         } else if (type.equals("comment")) {
             lastHeartbeat = System.currentTimeMillis();
             String user = str(obj, "username");
+            String nickname = str(obj, "nickname");
             String comment = str(obj, "comment");
             if (!user.isBlank() && INCOMING.size() < 5000) {
-                INCOMING.add(new EntryMessage(user, comment));
+                INCOMING.add(new EntryMessage(user, nickname, comment));
             }
         }
     }

@@ -17,6 +17,7 @@ import org.lwjgl.glfw.GLFW;
 
 public final class MqsqnRaffleClient implements ClientModInitializer {
     private static KeyMapping openKey;
+    private static long lastTickSound;
 
     @Override
     public void onInitializeClient() {
@@ -30,10 +31,24 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
 
         RaffleManager.INSTANCE.winnerListener = winner -> {
             Minecraft mc = Minecraft.getInstance();
-            mc.gui.getChat().addMessage(Component.literal("[Raffle] Winner: @" + winner + "  -  " + RaffleManager.INSTANCE.prize()));
+            mc.gui.getChat().addMessage(Component.literal("[Raffle] Winner: " + winner.display() + " (" + winner.handle() + ")  -  " + RaffleManager.INSTANCE.prize()));
             if (RaffleConfig.sounds) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f));
             }
+        };
+        RaffleManager.INSTANCE.eliminationListener = out -> {
+            if (RaffleConfig.sounds) {
+                float pitch = 0.7f + 0.9f * RaffleManager.INSTANCE.eliminationProgress();
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, pitch));
+            }
+        };
+
+        RaffleManager.INSTANCE.tickListener = () -> {
+            long now = System.currentTimeMillis();
+            if (!RaffleConfig.sounds || now - lastTickSound < 70) return;
+            lastTickSound = now;
+            float pitch = 0.8f + 0.8f * RaffleManager.INSTANCE.spinProgress();
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, pitch));
         };
 
         ClientTickEvents.END_CLIENT_TICK.register(MqsqnRaffleClient::tick);
@@ -50,7 +65,7 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
 
         LocalEntryServer.EntryMessage msg;
         while ((msg = LocalEntryServer.INCOMING.poll()) != null) {
-            RaffleManager.INSTANCE.offer(msg.username(), msg.comment());
+            RaffleManager.INSTANCE.offer(msg.username(), msg.nickname(), msg.comment());
         }
 
         RaffleManager.INSTANCE.tick();

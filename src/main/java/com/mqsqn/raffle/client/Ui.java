@@ -15,6 +15,7 @@ final class Ui {
     static final int GREEN = 0xFF5CE08A;
     static final int YELLOW = 0xFFFFD34D;
     static final int RED = 0xFFFF6B6B;
+    static final int FAINT = 0x88A0A0B8;
 
     private Ui() {}
 
