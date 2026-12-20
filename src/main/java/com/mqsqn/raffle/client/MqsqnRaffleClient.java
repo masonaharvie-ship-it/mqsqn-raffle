@@ -1,0 +1,58 @@
+package com.mqsqn.raffle.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mqsqn.raffle.MqsqnRaffle;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import org.lwjgl.glfw.GLFW;
+
+public final class MqsqnRaffleClient implements ClientModInitializer {
+    private static KeyMapping openKey;
+
+    @Override
+    public void onInitializeClient() {
+        RaffleConfig.load();
+
+        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MqsqnRaffle.MOD_ID, "main"));
+        openKey = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.mqsqn-raffle.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, category));
+
+        LocalEntryServer.start();
+
+        RaffleManager.INSTANCE.winnerListener = winner -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.gui.getChat().addMessage(Component.literal("[Raffle] Winner: @" + winner + "  -  " + RaffleManager.INSTANCE.prize()));
+            if (RaffleConfig.sounds) {
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f));
+            }
+        };
+
+        ClientTickEvents.END_CLIENT_TICK.register(MqsqnRaffleClient::tick);
+
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath(MqsqnRaffle.MOD_ID, "raffle_hud"),
+                RaffleHud::renderHudElement);
+    }
+
+    private static void tick(Minecraft mc) {
+        while (openKey.consumeClick()) {
+            if (mc.screen == null) mc.setScreen(new RaffleScreen());
+        }
+
+        LocalEntryServer.EntryMessage msg;
+        while ((msg = LocalEntryServer.INCOMING.poll()) != null) {
+            RaffleManager.INSTANCE.offer(msg.username(), msg.comment());
+        }
+
+        RaffleManager.INSTANCE.tick();
+    }
+}
