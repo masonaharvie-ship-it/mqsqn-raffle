@@ -28,6 +28,7 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
                 new KeyMapping("key.mqsqn-raffle.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, category));
 
         LocalEntryServer.start();
+        TikTokConnector.start();
 
         RaffleManager.INSTANCE.winnerListener = winner -> {
             Minecraft mc = Minecraft.getInstance();

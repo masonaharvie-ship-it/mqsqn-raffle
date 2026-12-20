@@ -205,15 +205,17 @@ public final class RaffleScreen extends Screen {
         String text;
         int color;
         long since = System.currentTimeMillis() - LocalEntryServer.lastHeartbeat;
-        if (!LocalEntryServer.listenerStatus.equals("LISTENING")) {
-            text = "BRIDGE PORT: " + LocalEntryServer.listenerStatus;
-            color = Ui.RED;
-        } else if (LocalEntryServer.lastHeartbeat == 0 || since > 8000) {
-            text = "Bridge offline - start tiktok_bridge.py";
-            color = Ui.YELLOW;
+        boolean bridgeOk = LocalEntryServer.lastHeartbeat != 0 && since <= 8000
+                && LocalEntryServer.bridgeStatus.toUpperCase().startsWith("CONNECTED");
+        if (TikTokConnector.connected) {
+            text = TikTokConnector.status;
+            color = Ui.GREEN;
+        } else if (bridgeOk) {
+            text = LocalEntryServer.bridgeStatus;
+            color = Ui.GREEN;
         } else {
-            text = LocalEntryServer.bridgeStatus.isBlank() ? "Bridge connected" : LocalEntryServer.bridgeStatus;
-            color = text.toUpperCase().startsWith("CONNECTED") ? Ui.GREEN : Ui.YELLOW;
+            text = TikTokConnector.status;
+            color = text.startsWith("ERROR") ? Ui.RED : Ui.YELLOW;
         }
         Ui.text(g, font, Ui.fit(font, "TikTok: " + text, 200), x, y, color);
 
