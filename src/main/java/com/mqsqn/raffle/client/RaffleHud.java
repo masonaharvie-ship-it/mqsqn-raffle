@@ -20,7 +20,7 @@ public final class RaffleHud {
     private static final int ACCENT_W = 3;
     private static final float SUB_SCALE = 0.75f;
     private static final int WHEEL_R = 30;
-    private static final int[] PALETTE = {0xFFFE2C55, 0xFF25F4EE, 0xFFFFD34D, 0xFF7C5CFF, 0xFF5CE08A, 0xFFFF8A3D};
+    private static final int[] PALETTE = {0xFFFF4D6D, 0xFF4CC9F0, 0xFFFFC857, 0xFF8B6CFF, 0xFF4ADE9A, 0xFFFF8F5A};
 
     private RaffleHud() {}
 
@@ -98,33 +98,57 @@ public final class RaffleHud {
         return PALETTE[c];
     }
 
-    private static int colorAt(int dx, int dy, int n, double rot) {
-        double tau = Math.PI * 2;
-        double a = Math.atan2(dx + 0.5, -(dy + 0.5)); // clockwise from the top
-        double phi = (((a - rot) % tau) + tau) % tau;
-        int idx = Math.min(n - 1, (int) (phi / (tau / n)));
-        return sliceColor(idx, n);
+    private static int darken(int c) {
+        int r = ((c >> 16) & 255) * 82 / 100, g = ((c >> 8) & 255) * 82 / 100, b = (c & 255) * 82 / 100;
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
-    private static void drawWheel(GuiGraphics g, int cx, int cy, int r, int n, double rot) {
-        for (int dy = -r; dy <= r; dy++) {
-            int half = (int) Math.sqrt((double) r * r - (double) dy * dy);
+    /** Color of one wheel pixel: hub, slice, divider or rim. */
+    private static int colorAt(int dx, int dy, int r, int n, double rot) {
+        double px = dx + 0.5, py = dy + 0.5;
+        double d = Math.sqrt(px * px + py * py);
+        if (d > r - 1.5) return 0xFF101018;                 // dark outer edge
+        if (d > r - 4) return 0xFFF4F4FA;                   // white rim
+        if (d < r * 0.14) return 0xFFF4F4FA;                // hub center
+        if (d < r * 0.24) return 0xFF101018;                // hub ring
+        double tau = Math.PI * 2, slice = tau / n;
+        double a = Math.atan2(px, -py);                     // clockwise from the top
+        double phi = (((a - rot) % tau) + tau) % tau;
+        int idx = Math.min(n - 1, (int) (phi / slice));
+        double into = phi - idx * slice;
+        if (n > 1 && n <= 40 && Math.min(into, slice - into) * d < 0.9) return 0xFF101018;
+        int c = sliceColor(idx, n);
+        return d < r * 0.62 ? darken(c) : c;                // two-tone slices
+    }
+
+    private static void drawWheel(GuiGraphics g, int cx, int cy, int radius, int n, double rot) {
+        // drawn at double resolution and scaled down, so the edges look much smoother
+        g.pose().pushMatrix();
+        g.pose().translate((float) cx, (float) cy);
+        g.pose().scale(0.5f, 0.5f);
+        int r = radius * 2;
+        for (int dy = -r; dy < r; dy++) {
+            int half = (int) Math.sqrt(Math.max(0.0, (double) r * r - (dy + 0.5) * (dy + 0.5)));
+            if (half == 0) continue;
             int start = -half;
-            int color = colorAt(-half, dy, n, rot);
-            for (int dx = -half + 1; dx <= half; dx++) {
-                int c = colorAt(dx, dy, n, rot);
+            int color = colorAt(-half, dy, r, n, rot);
+            for (int dx = -half + 1; dx < half; dx++) {
+                int c = colorAt(dx, dy, r, n, rot);
                 if (c != color) {
-                    g.fill(cx + start, cy + dy, cx + dx, cy + dy + 1, color);
+                    g.fill(start, dy, dx, dy + 1, color);
                     start = dx;
                     color = c;
                 }
             }
-            g.fill(cx + start, cy + dy, cx + half + 1, cy + dy + 1, color);
+            g.fill(start, dy, half, dy + 1, color);
         }
-        Ui.rounded(g, cx - 4, cy - 4, 8, 8, 0xFF101018);
-        for (int i = 0; i < 5; i++) { // pointer, pointing down at the top edge
-            g.fill(cx - (4 - i), cy - r - 3 + i, cx + (4 - i) + 1, cy - r - 2 + i, Ui.WHITE);
+        for (int i = 0; i < 12; i++) { // pointer with a dark border
+            g.fill(-(12 - i), -r - 7 + i, 12 - i, -r - 6 + i, 0xFF101018);
         }
+        for (int i = 0; i < 8; i++) {
+            g.fill(-(8 - i), -r - 5 + i, 8 - i, -r - 4 + i, Ui.WHITE);
+        }
+        g.pose().popMatrix();
     }
 
     public static void render(GuiGraphics g, Font font, Data d, int x, int y, float scale) {

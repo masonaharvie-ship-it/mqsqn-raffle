@@ -226,7 +226,7 @@ public final class RaffleManager {
         lastEliminated = null;
         winner = null;
         state = State.ELIMINATING;
-        nextEliminationAt = System.currentTimeMillis() + 2500;
+        nextEliminationAt = System.currentTimeMillis() + 900;
         return true;
     }
 
@@ -238,7 +238,11 @@ public final class RaffleManager {
             declareWinner(remaining.get(0));
         } else {
             int n = remaining.size();
-            long delay = n <= 3 ? 2200 : Math.max(250, Math.min(1500, 20000L / eliminationTotal));
+            // race through the big crowd, then slow down for the finalists
+            long delay = n <= 3 ? 1800
+                    : n <= 5 ? 900
+                    : n <= 10 ? 350
+                    : Math.max(50, Math.min(150, 5000L / eliminationTotal));
             nextEliminationAt = now + delay;
         }
     }
