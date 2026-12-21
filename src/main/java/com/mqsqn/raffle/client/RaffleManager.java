@@ -128,7 +128,7 @@ public final class RaffleManager {
 
     public boolean hudActive() {
         if (state == State.RUNNING || state == State.ELIMINATING || state == State.SPINNING) return true;
-        return state == State.ENDED && System.currentTimeMillis() - endedAtMs < WINNER_HUD_MS;
+        return state == State.ENDED && System.currentTimeMillis() - endedAtMs < RaffleConfig.winnerSeconds * 1000L;
     }
 
     public boolean wheelActive() {

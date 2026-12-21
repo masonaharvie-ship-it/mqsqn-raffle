@@ -68,6 +68,7 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
 
         LocalEntryServer.EntryMessage msg;
         while ((msg = LocalEntryServer.INCOMING.poll()) != null) {
+            ChatLog.add(msg.username(), msg.comment());
             RaffleManager.INSTANCE.offer(msg.username(), msg.nickname(), msg.comment());
         }
 

@@ -7,7 +7,6 @@ import java.util.List;
 
 /** The big centre-of-screen show that plays once the countdown is over. */
 final class RaffleStage {
-    private static final long WINNER_MS = 8000;
     private static long startedAt;
     private static boolean showing;
 
@@ -18,7 +17,7 @@ final class RaffleStage {
         RaffleManager.State st = m.state();
         boolean on = st == RaffleManager.State.SPINNING || st == RaffleManager.State.ELIMINATING
                 || (st == RaffleManager.State.ENDED && m.winner() != null
-                && System.currentTimeMillis() - m.endedAtMs() < WINNER_MS);
+                && System.currentTimeMillis() - m.endedAtMs() < RaffleConfig.winnerSeconds * 1000L);
         if (on && !showing) startedAt = System.currentTimeMillis();
         showing = on;
         return on;
@@ -26,14 +25,16 @@ final class RaffleStage {
 
     static void render(GuiGraphics g, Font font) {
         RaffleManager m = RaffleManager.INSTANCE;
-        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
         float in = RaffleConfig.animations ? Math.min(1f, (System.currentTimeMillis() - startedAt) / 450f) : 1f;
         float pop = 1f + 2.7f * (float) Math.pow(in - 1, 3) + 1.7f * (float) Math.pow(in - 1, 2); // small overshoot
 
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), Ui.alpha(0, (int) (130 * in)));
         g.pose().pushMatrix();
-        g.pose().translate((float) cx, (float) cy);
-        g.pose().scale(pop, pop);
+        float size = Math.min(RaffleConfig.hudScale, Math.min(g.guiWidth() / 264f, g.guiHeight() / 204f));
+        float px = 132 * size + Math.max(0, g.guiWidth() - 264 * size) * RaffleConfig.stageX / 100f;
+        float py = 102 * size + Math.max(0, g.guiHeight() - 204 * size) * RaffleConfig.stageY / 100f;
+        g.pose().translate(px, py);
+        g.pose().scale(pop * size, pop * size);
         Ui.rounded(g, -131, -101, 262, 202, Ui.alpha(Ui.ACCENT, 100));
         Ui.rounded(g, -130, -100, 260, 200, Ui.BG);
         Ui.flow(g, -126, -100, 252, 2);

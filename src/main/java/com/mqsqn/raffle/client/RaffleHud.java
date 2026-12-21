@@ -72,8 +72,8 @@ public final class RaffleHud {
     private static String subText(Font font, Data d) { return d.sub().isEmpty() ? "" : Ui.fit(font, d.sub(), 180); }
 
     private static int headerWidth(Font font, Data d) {
-        int left = font.width("GIVEAWAY") + (d.tag().isEmpty() ? 0 : font.width("  -  " + d.tag()));
-        return left + 12 + font.width(d.right());
+        int left = Ui.width(font, "GIVEAWAY") + (d.tag().isEmpty() ? 0 : Ui.width(font, "  -  " + d.tag()));
+        return left + 12 + Ui.width(font, d.right());
     }
 
     private static int wheelExtra(Data d) { return d.wheel() ? WHEEL_R * 2 + PAD : 0; }
@@ -81,11 +81,11 @@ public final class RaffleHud {
     /** Unscaled width and height in GUI pixels. */
     public static int[] size(Font font, Data d) {
         int instr = d.entering()
-                ? font.width("Type ") + font.width(d.keyword()) + font.width(" to ENTER")
-                : font.width(d.info());
-        int big = font.width(bigText(font, d)) * 2;
-        int sub = (int) Math.ceil(font.width(subText(font, d)) * SUB_SCALE);
-        int content = Math.max(Math.max(150, big), Math.max(Math.max(headerWidth(font, d), font.width(prizeLine(font, d))),
+                ? Ui.width(font, "Type ") + Ui.width(font, d.keyword()) + Ui.width(font, " to ENTER")
+                : Ui.width(font, d.info());
+        int big = Ui.width(font, bigText(font, d)) * 2;
+        int sub = (int) Math.ceil(Ui.width(font, subText(font, d)) * SUB_SCALE);
+        int content = Math.max(Math.max(150, big), Math.max(Math.max(headerWidth(font, d), Ui.width(font, prizeLine(font, d))),
                 Math.max(instr, sub)));
         int w = content + PAD * 2 + ACCENT_W + wheelExtra(d);
         int h = PAD + 12 + 12 + 14 + 10 + 18 + (d.sub().isEmpty() ? 0 : 10) + PAD;
@@ -165,9 +165,9 @@ public final class RaffleHud {
         int ty = PAD;
         Ui.text(g, font, "GIVEAWAY", tx, ty, Ui.ACCENT);
         if (!d.tag().isEmpty()) {
-            Ui.text(g, font, "  -  " + d.tag(), tx + font.width("GIVEAWAY"), ty, Ui.GRAY);
+            Ui.text(g, font, "  -  " + d.tag(), tx + Ui.width(font, "GIVEAWAY"), ty, Ui.GRAY);
         }
-        Ui.text(g, font, d.right(), w - PAD - wheelExtra(d) - font.width(d.right()), ty, Ui.GRAY);
+        Ui.text(g, font, d.right(), w - PAD - wheelExtra(d) - Ui.width(font, d.right()), ty, Ui.GRAY);
 
         ty += 12;
         Ui.text(g, font, prizeLine(font, d), tx, ty, Ui.YELLOW);
@@ -176,9 +176,9 @@ public final class RaffleHud {
         if (d.entering()) {
             int cx = tx;
             Ui.text(g, font, "Type ", cx, ty, Ui.WHITE);
-            cx += font.width("Type ");
+            cx += Ui.width(font, "Type ");
             Ui.text(g, font, d.keyword(), cx, ty, Ui.CYAN);
-            cx += font.width(d.keyword());
+            cx += Ui.width(font, d.keyword());
             Ui.text(g, font, " to ENTER", cx, ty, Ui.WHITE);
         } else {
             Ui.text(g, font, d.info(), tx, ty, Ui.WHITE);

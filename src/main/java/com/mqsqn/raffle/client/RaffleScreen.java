@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
+import java.util.ArrayList;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -20,6 +21,9 @@ public final class RaffleScreen extends Screen {
     private EditBox prizeBox, keywordBox, userBox, durBox;
     private long openedAt, switchedAt;
     private int tab, slideDir = 1;
+    private EditBox searchBox;
+    private String search = "";
+    private int chatBack, chatRows;
     private Flat startBtn, drawBtn, hudBtn, editHudBtn, modeBtn;
     private int left, top, scroll;
     private boolean keywordBad, durBad;
@@ -39,24 +43,19 @@ public final class RaffleScreen extends Screen {
         if (openedAt == 0) openedAt = System.currentTimeMillis();
         Ui.apply();
 
-        addRenderableWidget(new Flat("GIVEAWAY", left + 120, top - 19, 76, 16, f -> switchTab(0))).selected = tab == 0;
-        addRenderableWidget(new Flat("VISUALS", left + 204, top - 19, 76, 16, f -> switchTab(1))).selected = tab == 1;
-        cycle(Ui.THEMES[RaffleConfig.theme], 108, 3, 70, () -> RaffleConfig.theme = (RaffleConfig.theme + 1) % Ui.THEMES.length);
-        cycle("Opacity " + RaffleConfig.opacity + "%", 181, 3, 76, () -> RaffleConfig.opacity = RaffleConfig.opacity >= 100 ? 40 : RaffleConfig.opacity + 10);
-        cycle(RaffleConfig.animations ? "Motion on" : "Motion off", 260, 3, 58, () -> RaffleConfig.animations = !RaffleConfig.animations);
+        String[] tabs = {"GIVEAWAY", "VISUALS", "LIVE CHAT"};
+        for (int i = 0; i < tabs.length; i++) {
+            final int n = i;
+            addRenderableWidget(new Flat(tabs[i], left + 76 + i * 84, top - 19, 80, 16, f -> switchTab(n))).selected = tab == i;
+        }
         if (tab == 1) {
-            for (int i = 0; i < Ui.THEMES.length; i++) {
-                final int n = i;
-                addRenderableWidget(new Flat(Ui.THEMES[i], left + 14 + i * 75, top + 50, 70, 24, f -> {
-                    RaffleConfig.theme = n;
-                    Ui.apply();
-                    rebuildWidgets();
-                })).selected = RaffleConfig.theme == i;
-            }
-            cycle("Background: " + RaffleConfig.BACKDROPS[RaffleConfig.backdrop], 14, 96, 180, () -> RaffleConfig.backdrop = (RaffleConfig.backdrop + 1) % RaffleConfig.BACKDROPS.length);
-            cycle("Motion blur: " + onOff(RaffleConfig.blur), 206, 96, 180, () -> RaffleConfig.blur = !RaffleConfig.blur);
-            cycle("Confetti: " + onOff(RaffleConfig.confetti), 14, 124, 180, () -> RaffleConfig.confetti = !RaffleConfig.confetti);
-            cycle("Sounds: " + onOff(RaffleConfig.sounds), 206, 124, 180, () -> RaffleConfig.sounds = !RaffleConfig.sounds);
+            initVisuals();
+            return;
+        }
+        if (tab == 2) {
+            searchBox = box(left + 14, top + 24, 190, 40, "Search name or message", search);
+            searchBox.setResponder(v -> { search = v; chatBack = 0; });
+            addRenderableWidget(new Flat("Clear chat", left + 316, top + 28, 70, 18, f -> { ChatLog.clear(); chatBack = 0; }));
             return;
         }
 
@@ -105,8 +104,136 @@ public final class RaffleScreen extends Screen {
             minecraft.setScreen(new HudEditScreen(this));
         }));
         startBtn.selected = true;
-        addRenderableWidget(new Flat("TEST WITH 20 FAKE PEOPLE", x0, top + 221, fw, 20, f -> onTest()));
+        addRenderableWidget(new Flat("TEST", x0, top + 221, fw, 20, f -> onTest()));
         refresh();
+    }
+
+    private void initVisuals() {
+        for (int i = 0; i < Ui.THEMES.length; i++) {
+            final int n = i;
+            addRenderableWidget(new Flat(Ui.THEMES[i], left + 14 + (i % 7) * 53, top + 39 + (i / 7) * 17, 51, 15, f -> {
+                RaffleConfig.theme = n;
+                RaffleConfig.accentHue = RaffleConfig.accent2Hue = -1;
+                Ui.apply();
+                rebuildWidgets();
+            })).selected = RaffleConfig.theme == i;
+        }
+        slider(0, "Opacity", 0, 100, RaffleConfig.opacity, v -> RaffleConfig.opacity = v, v -> v + "%");
+        slider(1, "HUD size", 50, 300, Math.round(RaffleConfig.hudScale * 100), v -> RaffleConfig.hudScale = v / 100f, v -> v + "%");
+        slider(2, "Popup left / right", 0, 100, RaffleConfig.stageX, v -> RaffleConfig.stageX = v, v -> v + "%");
+        slider(3, "Popup up / down", 0, 100, RaffleConfig.stageY, v -> RaffleConfig.stageY = v, v -> v + "%");
+        slider(4, "Winner on screen", 3, 30, RaffleConfig.winnerSeconds, v -> RaffleConfig.winnerSeconds = v, v -> v + "s");
+        slider(5, "Accent color", -1, 360, RaffleConfig.accentHue, v -> RaffleConfig.accentHue = v, v -> v < 0 ? "theme" : v + "");
+        slider(6, "Second color", -1, 360, RaffleConfig.accent2Hue, v -> RaffleConfig.accent2Hue = v, v -> v < 0 ? "theme" : v + "");
+        option(0, "Font: " + (RaffleConfig.smoothFont ? "Smooth" : "Minecraft"), () -> RaffleConfig.smoothFont = !RaffleConfig.smoothFont);
+        option(1, "Motion: " + onOff(RaffleConfig.animations), () -> RaffleConfig.animations = !RaffleConfig.animations);
+        option(2, "Background: " + RaffleConfig.BACKDROPS[RaffleConfig.backdrop], () -> RaffleConfig.backdrop = (RaffleConfig.backdrop + 1) % RaffleConfig.BACKDROPS.length);
+        option(3, "Motion blur: " + onOff(RaffleConfig.blur), () -> RaffleConfig.blur = !RaffleConfig.blur);
+        option(4, "Confetti: " + onOff(RaffleConfig.confetti), () -> RaffleConfig.confetti = !RaffleConfig.confetti);
+        option(5, "Sounds: " + onOff(RaffleConfig.sounds), () -> RaffleConfig.sounds = !RaffleConfig.sounds);
+        addRenderableWidget(new Flat("Drag corner HUD", left + 204, top + 76 + 6 * 19, 182, 17, f -> {
+            RaffleConfig.save();
+            minecraft.setScreen(new HudEditScreen(this));
+        }));
+    }
+
+    private void option(int row, String label, Runnable change) {
+        addRenderableWidget(new Flat(label, left + 204, top + 76 + row * 19, 182, 17, f -> {
+            change.run();
+            rebuildWidgets();
+        }));
+    }
+
+    private void slider(int row, String label, int min, int max, int value,
+                        java.util.function.IntConsumer set, java.util.function.IntFunction<String> show) {
+        addRenderableWidget(new Slider(left + 14, top + 76 + row * 19, label, min, max, value, set, show));
+    }
+
+    private final class Slider extends AbstractWidget {
+        private final String label;
+        private final int min, max;
+        private final java.util.function.IntConsumer set;
+        private final java.util.function.IntFunction<String> show;
+        private int value;
+
+        Slider(int x, int y, String label, int min, int max, int value,
+               java.util.function.IntConsumer set, java.util.function.IntFunction<String> show) {
+            super(x, y, 182, 17, Component.literal(label));
+            this.label = label;
+            this.min = min;
+            this.max = max;
+            this.value = value;
+            this.set = set;
+            this.show = show;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            Ui.rounded(g, getX(), getY(), getWidth(), getHeight(), Ui.PANEL_LIGHT);
+            int fill = (int) ((getWidth() - 8) * (value - min) / (float) (max - min));
+            Ui.rounded(g, getX() + 4, getY() + 13, getWidth() - 8, 2, 0x40FFFFFF);
+            Ui.rounded(g, getX() + 4, getY() + 13, fill, 2, Ui.ACCENT);
+            Ui.rounded(g, getX() + 1 + fill, getY() + 11, 6, 6, Ui.WHITE);
+            Ui.text(g, font, label, getX() + 6, getY() + 2, Ui.WHITE);
+            String shown = show.apply(value);
+            Ui.text(g, font, shown, getX() + getWidth() - 6 - Ui.width(font, shown), getY() + 2, Ui.GRAY);
+        }
+
+        private void pick(double mouseX) {
+            double k = Math.max(0, Math.min(1, (mouseX - getX() - 4) / (getWidth() - 8)));
+            value = min + (int) Math.round(k * (max - min));
+            set.accept(value);
+            Ui.apply();
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) { pick(event.x()); }
+
+        @Override
+        protected void onDrag(MouseButtonEvent event, double dx, double dy) { pick(event.x()); }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    private void paintChat(GuiGraphics g) {
+        int x = left + 14, y = top + 52, w = PW - 28, h = 188;
+        Ui.text(g, font, ChatLog.total + " messages", left + 214, top + 33, Ui.GRAY);
+        Ui.rounded(g, x, y, w, h, Ui.PANEL);
+        String q = search.trim().toLowerCase(java.util.Locale.ROOT);
+        // long messages wrap onto extra rows so nothing is cut off
+        List<String[]> rows = new ArrayList<>();
+        for (ChatLog.Line line : ChatLog.LINES) {
+            if (!q.isEmpty() && !(line.user() + " " + line.text()).toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
+            String name = Ui.fit(font, "@" + line.user(), 100);
+            int room = w - 62 - Ui.width(font, name);
+            String rest = line.text();
+            boolean first = true;
+            do {
+                int end = rest.length();
+                while (end > 1 && Ui.width(font, rest.substring(0, end)) > room) end--;
+                rows.add(new String[]{first ? line.time() : "", first ? name : "", rest.substring(0, end), String.valueOf(62 + Ui.width(font, name))});
+                rest = rest.substring(end);
+                first = false;
+            } while (!rest.isEmpty());
+        }
+        int visible = 16;
+        if (chatBack > 0) chatBack += Math.max(0, rows.size() - chatRows); // stay put while reading back
+        chatRows = rows.size();
+        chatBack = Math.max(0, Math.min(chatBack, rows.size() - visible));
+        int from = Math.max(0, rows.size() - visible - chatBack);
+        for (int i = 0; i < visible && from + i < rows.size(); i++) {
+            String[] row = rows.get(from + i);
+            int ry = y + 5 + i * 11;
+            Ui.text(g, font, row[0], x + 6, ry, Ui.FAINT);
+            Ui.text(g, font, row[1], x + 50, ry, Ui.CYAN);
+            Ui.text(g, font, row[2], x + Integer.parseInt(row[3]) - 6, ry, Ui.WHITE);
+        }
+        if (rows.isEmpty()) {
+            Ui.centered(g, font, q.isEmpty() ? "Waiting for TikTok chat..." : "No matches", left + PW / 2, y + h / 2 - 4, Ui.GRAY);
+        }
     }
 
     private static String onOff(boolean b) { return b ? "on" : "off"; }
@@ -238,10 +365,11 @@ public final class RaffleScreen extends Screen {
         g.pose().translate(0f, (1f - ease) * 40f);
         Ui.rounded(g, left - 1, top - 1, PW + 2, PH + 2, Ui.alpha(Ui.ACCENT, 70));
         Ui.rounded(g, left, top, PW, PH, Ui.BG);
+        Ui.border(g, left, top, PW, PH, Ui.alpha(Ui.ACCENT, 140));
         Ui.flow(g, left, top + 22, PW, 2);
-        icon(g, GIFT, left + 10, top + 7, Ui.ACCENT);
+        g.drawString(font, Ui.icon(0), left + 11, top + 7, Ui.ACCENT, false);
         Ui.text(g, font, "MQSQN", left + 23, top + 8, Ui.WHITE);
-        Ui.text(g, font, "RAFFLE", left + 26 + font.width("MQSQN"), top + 8, Ui.ACCENT);
+        Ui.text(g, font, "RAFFLE", left + 27 + Ui.width(font, "MQSQN"), top + 8, Ui.ACCENT);
 
         RaffleManager m = RaffleManager.INSTANCE;
         String state = switch (m.state()) {
@@ -251,7 +379,7 @@ public final class RaffleScreen extends Screen {
             case SPINNING -> "SPINNING";
             case ENDED -> "ENDED";
         };
-        Ui.text(g, font, state, left + PW - 8 - font.width(state), top + 8, m.state() == RaffleManager.State.ENDED ? Ui.GRAY : Ui.GREEN);
+        Ui.text(g, font, state, left + PW - 8 - Ui.width(font, state), top + 8, m.state() == RaffleManager.State.ENDED ? Ui.GRAY : Ui.GREEN);
 
         // page slide when switching tabs, with trailing streaks as motion blur
         float t = RaffleConfig.animations ? Math.min(1f, (System.currentTimeMillis() - switchedAt) / 260f) : 1f;
@@ -266,46 +394,52 @@ public final class RaffleScreen extends Screen {
         g.pose().translate(off, 0f);
         if (tab == 0) {
             int x0 = left + 14;
-            card(g, x0, top + 27, 200, 24, GIFT, "PRIZE", prizeBox);
-            card(g, x0, top + 54, 200, 24, CHAT, "ENTRY WORD  (viewers type this)", keywordBox);
-            card(g, x0, top + 81, 200, 24, NOTE, "TIKTOK ACCOUNT", userBox);
-            card(g, x0, top + 108, 86, 18, CLOCK, "", durBox);
+            card(g, x0, top + 27, 200, 24, 1, "PRIZE", prizeBox);
+            card(g, x0, top + 54, 200, 24, 2, "ENTRY WORD  (viewers type this)", keywordBox);
+            card(g, x0, top + 81, 200, 24, 3, "TIKTOK ACCOUNT", userBox);
+            card(g, x0, top + 108, 86, 18, 4, "", durBox);
             paintStatus(g, x0, top + 130);
             paintRight(g);
+        } else if (tab == 1) {
+            Ui.text(g, font, "THEME", left + 14, top + 28, Ui.GRAY);
         } else {
-            Ui.text(g, font, "THEME", left + 14, top + 36, Ui.GRAY);
-            Ui.text(g, font, "EFFECTS", left + 14, top + 84, Ui.GRAY);
-            Ui.text(g, font, "Changes save when you close the menu.", left + 14, top + 160, Ui.FAINT);
+            paintChat(g);
+            field(g, left + 14, top + 24 + 0, 190, searchBox);
         }
         super.render(g, mouseX, mouseY, delta);
         g.pose().popMatrix();
         g.pose().popMatrix();
     }
 
-    private static final String[] GIFT = {".##..##.", "...##...", "########", "###..###", ".##..##.", ".##..##.", ".##..##."};
-    private static final String[] CHAT = {"########", "#......#", "#.####.#", "#......#", "########", "..##....", ".#......"};
-    private static final String[] NOTE = {"....#...", "....##..", "....#.##", "....#...", ".####...", "#####...", ".###...."};
-    private static final String[] CLOCK = {"..####..", ".#.#..#.", "#..#...#", "#..###.#", "#......#", ".#....#.", "..####.."};
-
-    private void icon(GuiGraphics g, String[] rows, int x, int y, int color) {
-        for (int r = 0; r < rows.length; r++) {
-            for (int c = 0; c < rows[r].length(); c++) {
-                if (rows[r].charAt(c) == '#') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
-            }
-        }
-    }
-
-    private void card(GuiGraphics g, int x, int y, int w, int h, String[] icon, String label, EditBox box) {
+    private void card(GuiGraphics g, int x, int y, int w, int h, int icon, String label, EditBox box) {
         Ui.rounded(g, x, y, w, h, Ui.PANEL_LIGHT);
-        icon(g, icon, x + 8, y + (h - 7) / 2, Ui.ACCENT);
+        Ui.border(g, x, y, w, h, box.isFocused() ? Ui.ACCENT : 0x22FFFFFF);
+        g.drawString(font, Ui.icon(icon), x + 8, y + (h - 8) / 2, Ui.ACCENT, false);
         if (!label.isEmpty()) {
             g.pose().pushMatrix();
-            g.pose().translate((float) (x + 28), (float) (y + 3));
+            g.pose().translate((float) (x + 28), (float) (y + 2));
             g.pose().scale(0.75f, 0.75f);
             Ui.text(g, font, label, 0, 0, Ui.GRAY);
             g.pose().popMatrix();
         }
-        if (box.isFocused()) g.fill(x + 3, y + h - 1, x + w - 3, y + h, Ui.ACCENT);
+        smoothValue(g, box);
+    }
+
+    private void field(GuiGraphics g, int x, int y, int w, EditBox box) {
+        if (box == null) return;
+        box.setY(y + 9);
+        Ui.rounded(g, x, y + 4, w, 18, Ui.PANEL_LIGHT);
+        Ui.border(g, x, y + 4, w, 18, box.isFocused() ? Ui.ACCENT : 0x22FFFFFF);
+        smoothValue(g, box);
+    }
+
+    /** Shows the value in the smooth font until the box is clicked for typing. */
+    private void smoothValue(GuiGraphics g, EditBox box) {
+        boolean bad = (box == keywordBox && keywordBad) || (box == durBox && durBad);
+        int color = bad ? Ui.RED : Ui.WHITE;
+        boolean own = RaffleConfig.smoothFont && !box.isFocused() && !box.getValue().isEmpty();
+        box.setTextColor(own ? 0x00FFFFFF : color);
+        if (own) Ui.text(g, font, Ui.fit(font, box.getValue(), box.getWidth()), box.getX(), box.getY(), color);
     }
 
     /** Soft color wash with slowly rising, twinkling dots. */
@@ -360,7 +494,7 @@ public final class RaffleScreen extends Screen {
                 Ui.rounded(g, getX() - 1, getY() - 1, getWidth() + 2, getHeight() + 2, Ui.alpha(Ui.ACCENT, selected ? 90 : (int) (hover * 90)));
             }
             Ui.rounded(g, getX(), getY(), getWidth(), getHeight(), fill);
-            Ui.centered(g, font, getMessage().getString(), getX() + getWidth() / 2,
+            Ui.centered(g, font, Ui.fit(font, getMessage().getString(), getWidth() - 4), getX() + getWidth() / 2,
                     getY() + (getHeight() - 8) / 2, active ? Ui.WHITE : Ui.FAINT);
         }
 
@@ -412,7 +546,7 @@ public final class RaffleScreen extends Screen {
         List<RaffleManager.Entrant> names = m.visibleEntrants();
         Ui.text(g, font, m.listLabel(), x, top + 28, Ui.GRAY);
         String count = String.valueOf(names.size());
-        Ui.text(g, font, count, x + w - font.width(count), top + 28, Ui.WHITE);
+        Ui.text(g, font, count, x + w - Ui.width(font, count), top + 28, Ui.WHITE);
 
         int ly = listY();
         Ui.rounded(g, x, ly, w, LIST_ROWS * 10 + 6, Ui.PANEL);
@@ -427,9 +561,9 @@ public final class RaffleScreen extends Screen {
                 int ry = ly + 4 + i * 10;
                 String name = Ui.fit(font, e.display(), w - 18);
                 Ui.text(g, font, name, x + 6, ry, Ui.WHITE);
-                int used = font.width(name) + 5;
+                int used = Ui.width(font, name) + 5;
                 String at = e.handle();
-                if (!e.sameName() && used + font.width(at) <= w - 12) {
+                if (!e.sameName() && used + Ui.width(font, at) <= w - 12) {
                     Ui.text(g, font, at, x + 6 + used, ry, Ui.FAINT);
                 }
             }
@@ -462,6 +596,10 @@ public final class RaffleScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int x = listX(), y = listY();
+        if (tab == 2) {
+            chatBack = Math.max(0, chatBack + (int) Math.signum(scrollY) * 3);
+            return true;
+        }
         if (tab != 0) return false;
         if (mouseX >= x && mouseX <= x + LIST_W && mouseY >= y && mouseY <= y + LIST_ROWS * 10 + 6) {
             scroll -= (int) Math.signum(scrollY);
