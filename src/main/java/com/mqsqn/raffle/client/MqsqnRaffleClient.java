@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mqsqn.raffle.MqsqnRaffle;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
@@ -22,10 +22,9 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         RaffleConfig.load();
-        QuestionBank.overrideDir = RaffleConfig.FILE.resolveSibling("mqsqn-raffle").resolve("games");
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MqsqnRaffle.MOD_ID, "main"));
-        openKey = KeyBindingHelper.registerKeyBinding(
+        openKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.mqsqn-raffle.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, category));
 
         LocalEntryServer.start();
@@ -33,7 +32,7 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
 
         RaffleManager.INSTANCE.winnerListener = winner -> {
             Minecraft mc = Minecraft.getInstance();
-            mc.gui.getChat().addMessage(Component.literal((RaffleManager.INSTANCE.isTest() ? "[TEST] " : "") + "[Raffle] Winner: " + winner.display() + " (" + winner.handle() + ")  -  " + RaffleManager.INSTANCE.prize()));
+            mc.gui.hud.getChat().addMessage(Component.literal("[Raffle] Winner: " + winner.display() + " (" + winner.handle() + ")  -  " + RaffleManager.INSTANCE.prize()));
             if (RaffleConfig.sounds) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f));
             }
@@ -53,13 +52,6 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, pitch));
         };
 
-        GameManager.INSTANCE.announcer = text -> Minecraft.getInstance().gui.getChat().addMessage(Component.literal(text));
-        GameManager.INSTANCE.winSound = () -> {
-            if (RaffleConfig.sounds) {
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f));
-            }
-        };
-
         ClientTickEvents.END_CLIENT_TICK.register(MqsqnRaffleClient::tick);
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
@@ -67,25 +59,16 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
                 RaffleHud::renderHudElement);
     }
 
-    private static boolean stageWas;
-
     private static void tick(Minecraft mc) {
         while (openKey.consumeClick()) {
-            if (mc.screen == null) mc.setScreen(new RaffleScreen());
+            if (mc.gui.screen() == null) mc.gui.setScreen(new RaffleScreen());
         }
 
         LocalEntryServer.EntryMessage msg;
         while ((msg = LocalEntryServer.INCOMING.poll()) != null) {
-            ChatLog.add(msg.username(), msg.comment());
             RaffleManager.INSTANCE.offer(msg.username(), msg.nickname(), msg.comment());
-            GameManager.INSTANCE.offer(msg.username(), msg.nickname(), msg.comment(), System.currentTimeMillis());
         }
 
         RaffleManager.INSTANCE.tick();
-        GameManager.INSTANCE.tick(System.currentTimeMillis());
-
-        boolean stage = RaffleStage.active();
-        if (stage && !stageWas && mc.screen instanceof RaffleScreen) mc.setScreen(null);
-        stageWas = stage;
     }
 }
