@@ -32,7 +32,7 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
 
         RaffleManager.INSTANCE.winnerListener = winner -> {
             Minecraft mc = Minecraft.getInstance();
-            mc.gui.getChat().addMessage(Component.literal("[Raffle] Winner: " + winner.display() + " (" + winner.handle() + ")  -  " + RaffleManager.INSTANCE.prize()));
+            mc.gui.getChat().addMessage(Component.literal((RaffleManager.INSTANCE.isTest() ? "[TEST] " : "") + "[Raffle] Winner: " + winner.display() + " (" + winner.handle() + ")  -  " + RaffleManager.INSTANCE.prize()));
             if (RaffleConfig.sounds) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f));
             }
@@ -59,6 +59,8 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
                 RaffleHud::renderHudElement);
     }
 
+    private static boolean stageWas;
+
     private static void tick(Minecraft mc) {
         while (openKey.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new RaffleScreen());
@@ -70,5 +72,9 @@ public final class MqsqnRaffleClient implements ClientModInitializer {
         }
 
         RaffleManager.INSTANCE.tick();
+
+        boolean stage = RaffleStage.active();
+        if (stage && !stageWas && mc.screen instanceof RaffleScreen) mc.setScreen(null);
+        stageWas = stage;
     }
 }

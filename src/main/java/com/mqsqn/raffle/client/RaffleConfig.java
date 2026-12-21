@@ -38,6 +38,11 @@ public final class RaffleConfig {
     public static int opacity = 90;
     public static boolean animations = true;
 
+    public static final String[] BACKDROPS = {"Dots", "Aurora", "Grid", "Plain"};
+    public static int backdrop = 0;
+    public static boolean blur = true;
+    public static boolean confetti = true;
+
     private RaffleConfig() {}
 
     public static boolean validKeyword(String s) { return s != null && KEYWORD.matcher(s).matches(); }
@@ -114,6 +119,9 @@ public final class RaffleConfig {
         theme = Math.floorMod(parseInt(p.getProperty("ui.theme"), 0), Ui.THEMES.length);
         opacity = Math.max(40, Math.min(100, parseInt(p.getProperty("ui.opacity"), 90)));
         animations = Boolean.parseBoolean(p.getProperty("ui.animations", "true"));
+        backdrop = Math.floorMod(parseInt(p.getProperty("ui.backdrop"), 0), BACKDROPS.length);
+        blur = Boolean.parseBoolean(p.getProperty("ui.blur", "true"));
+        confetti = Boolean.parseBoolean(p.getProperty("ui.confetti", "true"));
         Ui.apply();
         bridgePort = Math.max(1024, Math.min(65535, parseInt(p.getProperty("bridge.port"), 8765)));
         String t = p.getProperty("bridge.token", "");
@@ -138,6 +146,9 @@ public final class RaffleConfig {
         p.setProperty("ui.theme", String.valueOf(theme));
         p.setProperty("ui.opacity", String.valueOf(opacity));
         p.setProperty("ui.animations", String.valueOf(animations));
+        p.setProperty("ui.backdrop", String.valueOf(backdrop));
+        p.setProperty("ui.blur", String.valueOf(blur));
+        p.setProperty("ui.confetti", String.valueOf(confetti));
         p.setProperty("bridge.port", String.valueOf(bridgePort));
         p.setProperty("bridge.token", bridgeToken);
         try {

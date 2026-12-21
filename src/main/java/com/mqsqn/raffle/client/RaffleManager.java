@@ -18,7 +18,8 @@ public final class RaffleManager {
     public enum Mode {
         RANDOM("RANDOM DRAW", ""),
         LAST_STANDING("LAST STANDING", "LAST STANDING"),
-        WHEEL("SPIN THE WHEEL", "WHEEL");
+        WHEEL("SPIN THE WHEEL", "WHEEL"),
+        SLOTS("SLOT MACHINE", "SLOTS");
 
         public final String label;
         public final String tag;
@@ -76,7 +77,35 @@ public final class RaffleManager {
     public Consumer<Entrant> winnerListener = w -> {};
     public Consumer<Entrant> eliminationListener = e -> {};
 
+    private static final String[] FAKES = {"Alex", "Bella", "Carter", "Daisy", "Eli", "Freya", "Gabe", "Harper",
+            "Isla", "Jax", "Kira", "Leo", "Mia", "Noah", "Olive", "Parker", "Quinn", "Ruby", "Sam", "Theo"};
+    private boolean test;
+    private int faked;
+    private long nextFakeAt;
+
     private RaffleManager() {}
+
+    public boolean isTest() { return test; }
+    public long endedAtMs() { return endedAtMs; }
+    public List<Entrant> allEntrants() { return new ArrayList<>(entrants.values()); }
+    public boolean stillIn(Entrant e) { return remaining.contains(e); }
+
+    /** A 10 second practice giveaway with 20 pretend viewers. */
+    public void startTest(String prizeText, String keywordText, Mode modeChoice) {
+        start(10_000, prizeText, keywordText, modeChoice);
+        test = true;
+        faked = 0;
+        nextFakeAt = System.currentTimeMillis();
+    }
+
+    /** Fractional index of the name in the middle of the slot reel. */
+    public double reelPosition() {
+        if (wheel.isEmpty()) return 0;
+        double tau = Math.PI * 2;
+        return (((-wheelRotation() % tau) + tau) % tau) / (tau / wheel.size());
+    }
+
+    public Entrant reelName(int index) { return wheel.get(Math.floorMod(index, wheel.size())); }
 
     public State state() { return state; }
     public Mode mode() { return mode; }
@@ -158,6 +187,7 @@ public final class RaffleManager {
         prize = prizeText;
         keyword = keywordText;
         mode = modeChoice;
+        test = false;
         endAtMs = System.currentTimeMillis() + durationMs;
         state = State.RUNNING;
     }
@@ -165,6 +195,11 @@ public final class RaffleManager {
     /** Called once per client tick. */
     public void tick() {
         long now = System.currentTimeMillis();
+        if (test && state == State.RUNNING && faked < FAKES.length && now >= nextFakeAt) {
+            String n = FAKES[faked++];
+            entrants.put(n.toLowerCase(Locale.ROOT), new Entrant(n.toLowerCase(Locale.ROOT) + "_test", n));
+            nextFakeAt = now + 300;
+        }
         if (state == State.RUNNING && now >= endAtMs) {
             end(RaffleConfig.autoPick);
         } else if (state == State.ELIMINATING && now >= nextEliminationAt) {
@@ -201,7 +236,7 @@ public final class RaffleManager {
             declareWinner(pool.get(ThreadLocalRandom.current().nextInt(pool.size())));
             return true;
         }
-        if (mode == Mode.WHEEL) {
+        if (mode == Mode.WHEEL || mode == Mode.SLOTS) {
             Collections.shuffle(pool);
             wheel.clear();
             wheel.addAll(pool);
@@ -271,7 +306,7 @@ public final class RaffleManager {
 
     /** Returns true if this chat message counted as a new entry. */
     public boolean offer(String username, String nickname, String comment) {
-        if (state != State.RUNNING || username == null || comment == null) return false;
+        if (test || state != State.RUNNING || username == null || comment == null) return false;
         String user = clean(username);
         if (user.isEmpty() || user.length() > 40 || !matches(comment)) return false;
         String key = user.toLowerCase(Locale.ROOT);

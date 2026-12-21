@@ -43,7 +43,7 @@ public final class RaffleHud {
                 RaffleManager.Entrant c = m.spinCurrent();
                 return new Data(m.prize(), "", false, tag, m.wheelSize() + " on the wheel", "Spinning the wheel...",
                         "SPINNING", c == null ? "..." : c.display(), Ui.WHITE,
-                        c == null || c.sameName() ? "" : c.handle(), true);
+                        c == null || c.sameName() ? "" : c.handle(), m.mode() == RaffleManager.Mode.WHEEL);
             }
             default: {
                 RaffleManager.Entrant w = m.winner();
@@ -121,7 +121,7 @@ public final class RaffleHud {
         return d < r * 0.62 ? darken(c) : c;                // two-tone slices
     }
 
-    private static void drawWheel(GuiGraphics g, int cx, int cy, int radius, int n, double rot) {
+    static void drawWheel(GuiGraphics g, int cx, int cy, int radius, int n, double rot) {
         // drawn at double resolution and scaled down, so the edges look much smoother
         g.pose().pushMatrix();
         g.pose().translate((float) cx, (float) cy);
@@ -222,6 +222,10 @@ public final class RaffleHud {
         if (!RaffleConfig.showHud || !RaffleManager.INSTANCE.hudActive()) return;
         if (mc.screen instanceof HudEditScreen) return;
         Font font = mc.font;
+        if (RaffleStage.active()) {
+            RaffleStage.render(g, font);
+            return;
+        }
         Data d = live();
         int[] size = size(font, d);
         float s = RaffleConfig.hudScale;

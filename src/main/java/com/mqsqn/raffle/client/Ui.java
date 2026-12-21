@@ -83,6 +83,14 @@ final class Ui {
         g.drawString(font, s, cx - font.width(s) / 2, y, color, false);
     }
 
+    static void big(GuiGraphics g, Font font, String s, int cx, int y, float scale, int color) {
+        g.pose().pushMatrix();
+        g.pose().translate((float) cx, (float) y);
+        g.pose().scale(scale, scale);
+        g.drawString(font, s, -font.width(s) / 2, 0, color, true);
+        g.pose().popMatrix();
+    }
+
     static String fit(Font font, String s, int maxWidth) {
         if (font.width(s) <= maxWidth) return s;
         return font.plainSubstrByWidth(s, maxWidth - font.width("...")) + "...";
