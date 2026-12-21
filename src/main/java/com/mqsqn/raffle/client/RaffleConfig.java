@@ -34,6 +34,10 @@ public final class RaffleConfig {
     public static int bridgePort = 8765;
     public static String bridgeToken = "";
 
+    public static int theme = 0;
+    public static int opacity = 90;
+    public static boolean animations = true;
+
     private RaffleConfig() {}
 
     public static boolean validKeyword(String s) { return s != null && KEYWORD.matcher(s).matches(); }
@@ -107,6 +111,10 @@ public final class RaffleConfig {
         } catch (NumberFormatException e) {
             hudScale = 1.0f;
         }
+        theme = Math.floorMod(parseInt(p.getProperty("ui.theme"), 0), Ui.THEMES.length);
+        opacity = Math.max(40, Math.min(100, parseInt(p.getProperty("ui.opacity"), 90)));
+        animations = Boolean.parseBoolean(p.getProperty("ui.animations", "true"));
+        Ui.apply();
         bridgePort = Math.max(1024, Math.min(65535, parseInt(p.getProperty("bridge.port"), 8765)));
         String t = p.getProperty("bridge.token", "");
         bridgeToken = t.matches("[a-fA-F0-9]{32}") ? t : randomToken();
@@ -127,6 +135,9 @@ public final class RaffleConfig {
         p.setProperty("hud.x", String.valueOf(hudX));
         p.setProperty("hud.y", String.valueOf(hudY));
         p.setProperty("hud.scale", String.valueOf(hudScale));
+        p.setProperty("ui.theme", String.valueOf(theme));
+        p.setProperty("ui.opacity", String.valueOf(opacity));
+        p.setProperty("ui.animations", String.valueOf(animations));
         p.setProperty("bridge.port", String.valueOf(bridgePort));
         p.setProperty("bridge.token", bridgeToken);
         try {

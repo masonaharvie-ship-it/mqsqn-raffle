@@ -1,7 +1,9 @@
 package com.mqsqn.raffle.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -16,7 +18,8 @@ public final class RaffleScreen extends Screen {
     private static final int LIST_W = 156;
 
     private EditBox prizeBox, keywordBox, userBox, durBox;
-    private Button startBtn, drawBtn, hudBtn, editHudBtn, modeBtn;
+    private long openedAt;
+    private Flat startBtn, drawBtn, hudBtn, editHudBtn, modeBtn;
     private int left, top, scroll;
     private boolean keywordBad, durBad;
     private String notice = "";
@@ -32,6 +35,23 @@ public final class RaffleScreen extends Screen {
         top = (height - PH) / 2;
         int x0 = left + 14;
         int fw = 200;
+        if (openedAt == 0) openedAt = System.currentTimeMillis();
+        Ui.apply();
+
+        addRenderableWidget(new Flat("Theme", left + 108, top + 3, 70, 16, b -> {
+            RaffleConfig.theme = (RaffleConfig.theme + 1) % Ui.THEMES.length;
+            Ui.apply();
+            b.setMessage(Component.literal(Ui.THEMES[RaffleConfig.theme]));
+        })).setMessage(Component.literal(Ui.THEMES[RaffleConfig.theme]));
+        addRenderableWidget(new Flat("Opacity " + RaffleConfig.opacity + "%", left + 181, top + 3, 76, 16, b -> {
+            RaffleConfig.opacity = RaffleConfig.opacity >= 100 ? 40 : RaffleConfig.opacity + 10;
+            Ui.apply();
+            b.setMessage(Component.literal("Opacity " + RaffleConfig.opacity + "%"));
+        }));
+        addRenderableWidget(new Flat(RaffleConfig.animations ? "Motion on" : "Motion off", left + 260, top + 3, 58, 16, b -> {
+            RaffleConfig.animations = !RaffleConfig.animations;
+            b.setMessage(Component.literal(RaffleConfig.animations ? "Motion on" : "Motion off"));
+        }));
 
         prizeBox = box(x0, top + 37, fw, 60, "What are you giving away?", RaffleConfig.prize);
         prizeBox.setResponder(v -> RaffleConfig.prize = v.trim());
@@ -57,31 +77,32 @@ public final class RaffleScreen extends Screen {
             if (!durBad) RaffleConfig.durationSeconds = s;
             durBox.setTextColor(durBad ? Ui.RED : Ui.WHITE);
         });
-        addRenderableWidget(Button.builder(Component.literal("1m"), b -> durBox.setValue("1m")).bounds(x0 + 88, top + 127, 36, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("5m"), b -> durBox.setValue("5m")).bounds(x0 + 126, top + 127, 36, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("10m"), b -> durBox.setValue("10m")).bounds(x0 + 164, top + 127, 36, 18).build());
+        addRenderableWidget(new Flat("1m", x0 + 88, top + 127, 36, 18, b -> durBox.setValue("1m")));
+        addRenderableWidget(new Flat("5m", x0 + 126, top + 127, 36, 18, b -> durBox.setValue("5m")));
+        addRenderableWidget(new Flat("10m", x0 + 164, top + 127, 36, 18, b -> durBox.setValue("10m")));
 
-        modeBtn = addRenderableWidget(Button.builder(Component.literal("MODE"), b -> {
+        modeBtn = addRenderableWidget(new Flat("MODE", x0, top + 174, fw, 20, b -> {
             RaffleConfig.mode = RaffleConfig.mode.next();
             RaffleConfig.save();
             refresh();
-        }).bounds(x0, top + 174, fw, 20).build());
+        }));
 
-        startBtn = addRenderableWidget(Button.builder(Component.literal("START GIVEAWAY"), b -> onStart()).bounds(x0, top + 198, 99, 20).build());
-        drawBtn = addRenderableWidget(Button.builder(Component.literal("DRAW WINNER"), b -> onDraw()).bounds(x0 + 101, top + 198, 99, 20).build());
-        hudBtn = addRenderableWidget(Button.builder(Component.literal("HUD"), b -> {
+        startBtn = addRenderableWidget(new Flat("START GIVEAWAY", x0, top + 198, 99, 20, b -> onStart()));
+        drawBtn = addRenderableWidget(new Flat("DRAW WINNER", x0 + 101, top + 198, 99, 20, b -> onDraw()));
+        hudBtn = addRenderableWidget(new Flat("HUD", x0, top + 222, 99, 20, b -> {
             RaffleConfig.showHud = !RaffleConfig.showHud;
             refresh();
-        }).bounds(x0, top + 222, 99, 20).build());
-        editHudBtn = addRenderableWidget(Button.builder(Component.literal("MOVE / SCALE HUD"), b -> {
+        }));
+        editHudBtn = addRenderableWidget(new Flat("MOVE / SCALE HUD", x0 + 101, top + 222, 99, 20, b -> {
             RaffleConfig.save();
             minecraft.setScreen(new HudEditScreen(this));
-        }).bounds(x0 + 101, top + 222, 99, 20).build());
+        }));
         refresh();
     }
 
     private EditBox box(int x, int y, int w, int maxLen, String hint, String value) {
-        EditBox b = new EditBox(font, x, y, w, 18, Component.empty());
+        EditBox b = new EditBox(font, x + 6, y + 5, w - 12, 10, Component.empty());
+        b.setBordered(false);
         b.setMaxLength(maxLen);
         b.setHint(Component.literal(hint));
         b.setValue(value);
@@ -173,10 +194,19 @@ public final class RaffleScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, 0xA0000000);
+        paintBackdrop(g);
+        float in = RaffleConfig.animations ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 350f) : 1f;
+        float ease = 1f - (1f - in) * (1f - in) * (1f - in);
+        g.pose().pushMatrix();
+        g.pose().translate(0f, (1f - ease) * 40f);
+        Ui.rounded(g, left - 1, top - 1, PW + 2, PH + 2, Ui.alpha(Ui.ACCENT, 70));
         Ui.rounded(g, left, top, PW, PH, Ui.BG);
-        g.fill(left, top + 22, left + PW, top + 23, Ui.ACCENT);
-        Ui.text(g, font, "MQSQN  /  RAFFLE", left + 14, top + 8, Ui.WHITE);
+        Ui.flow(g, left, top + 22, PW, 2);
+        Ui.text(g, font, "MQSQN RAFFLE", left + 14, top + 8, Ui.WHITE);
+        field(g, left + 14, top + 37, 200, prizeBox);
+        field(g, left + 14, top + 67, 200, keywordBox);
+        field(g, left + 14, top + 97, 200, userBox);
+        field(g, left + 14, top + 127, 84, durBox);
 
         RaffleManager m = RaffleManager.INSTANCE;
         String state = switch (m.state()) {
@@ -199,6 +229,61 @@ public final class RaffleScreen extends Screen {
         paintRight(g);
 
         super.render(g, mouseX, mouseY, delta);
+        g.pose().popMatrix();
+    }
+
+    private void field(GuiGraphics g, int x, int y, int w, EditBox box) {
+        Ui.rounded(g, x, y, w, 18, Ui.PANEL_LIGHT);
+        if (box.isFocused()) g.fill(x + 3, y + 17, x + w - 3, y + 18, Ui.ACCENT);
+    }
+
+    /** Soft color wash with slowly rising, twinkling dots. */
+    private void paintBackdrop(GuiGraphics g) {
+        g.fillGradient(0, 0, width, height, 0xB0050508, Ui.alpha(Ui.ACCENT, 90));
+        if (!RaffleConfig.animations) return;
+        double t = System.currentTimeMillis() / 1000.0;
+        for (int i = 0; i < 70; i++) {
+            double speed = 6 + (i * 7 % 17);
+            int y = height - (int) ((t * speed + i * 53) % (height + 10));
+            int x = (int) ((i * 97 % Math.max(1, width)) + Math.sin(t * 0.6 + i) * 14);
+            int size = 1 + i % 3;
+            int a = (int) (70 + 60 * Math.sin(t * 2 + i));
+            g.fill(x, y, x + size, y + size, Ui.alpha(i % 2 == 0 ? Ui.ACCENT : Ui.CYAN, a));
+        }
+    }
+
+    /** Flat rounded button that fades to the accent color on hover. */
+    private final class Flat extends AbstractWidget {
+        private final java.util.function.Consumer<Flat> action;
+        private float hover;
+        private long last = System.currentTimeMillis();
+
+        Flat(String label, int x, int y, int w, int h, java.util.function.Consumer<Flat> action) {
+            super(x, y, w, h, Component.literal(label));
+            this.action = action;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            long now = System.currentTimeMillis();
+            float step = (now - last) / 140f;
+            last = now;
+            hover = active && isHovered() ? Math.min(1f, hover + step) : Math.max(0f, hover - step);
+            int fill = Ui.mix(Ui.PANEL_LIGHT, Ui.alpha(Ui.ACCENT, 255), hover * 0.6f);
+            Ui.rounded(g, getX(), getY(), getWidth(), getHeight(), fill);
+            Ui.centered(g, font, getMessage().getString(), getX() + getWidth() / 2,
+                    getY() + (getHeight() - 8) / 2, active ? Ui.WHITE : Ui.FAINT);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            action.accept(this);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
     }
 
     private void paintStatus(GuiGraphics g, int x, int y) {

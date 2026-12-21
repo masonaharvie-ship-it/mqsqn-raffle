@@ -158,8 +158,8 @@ public final class RaffleHud {
         g.pose().translate((float) x, (float) y);
         g.pose().scale(scale, scale);
 
-        Ui.rounded(g, 0, 0, w, h, 0xC0101018);
-        g.fill(0, 1, ACCENT_W, h - 1, Ui.ACCENT);
+        Ui.rounded(g, 0, 0, w, h, Ui.BG);
+        Ui.flow(g, 3, 0, w - 6, 2);
 
         int tx = ACCENT_W + PAD;
         int ty = PAD;
