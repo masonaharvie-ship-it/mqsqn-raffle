@@ -5,14 +5,14 @@ public enum GameType {
     TRIVIA("Trivia Race", Kind.QA, "trivia", "First to type the correct answer wins."),
     MC_TRIVIA("Minecraft Trivia", Kind.QA, "minecraft_trivia", "Minecraft knowledge race."),
     QUICK_PICK("Quick Pick", Kind.CHOICE, "quick_pick", "Type 1, 2, 3 or 4. One guess each!"),
-    GUESS_BLOCK("Guess the Block", Kind.CLUES, "blocks", "Name the block. More clues appear over time."),
-    GUESS_MOB("Guess the Mob", Kind.CLUES, "mobs", "Name the mob. More clues appear over time."),
-    GUESS_ITEM("Guess the Item", Kind.CLUES, "items", "Name the item. More clues appear over time."),
+    GUESS_BLOCK("Guess the Minecraft Block", Kind.CLUES, "blocks", "Name the block. More clues appear over time."),
+    GUESS_MOB("Guess the Minecraft Mob", Kind.CLUES, "mobs", "Name the mob. More clues appear over time."),
+    GUESS_ITEM("Guess the Item From Clues", Kind.CLUES, "items", "Name the item. More clues appear over time."),
     SCRAMBLE("Word Scramble", Kind.SCRAMBLE, "words", "Unscramble the Minecraft word."),
-    MISSING("Missing Letters", Kind.MISSING, "words", "Complete the word. Letters reveal over time."),
+    MISSING("Complete the Word", Kind.MISSING, "words", "Complete the word. Letters reveal over time."),
     REVERSE("Backwards Word", Kind.REVERSE, "words", "Type the backwards word the right way round."),
     MATH("Math Race", Kind.MATH, null, "First correct result wins."),
-    RIDDLE("Riddle Me This", Kind.QA, "riddles", "Solve the riddle first."),
+    RIDDLE("Riddle Challenge", Kind.QA, "riddles", "Solve the riddle first."),
     TYPE_RACE("Type Race", Kind.TYPE, null, "Type the code exactly, as fast as you can."),
     NUMBER("Guess the Number", Kind.NUMBER, null, "Higher / lower. If time runs out, closest wins."),
     BLITZ("Category Blitz", Kind.BLITZ, "categories", "Name as many as you can. Most new answers wins."),
@@ -40,7 +40,7 @@ public enum GameType {
             case CLUES -> "New clue every";
             case MISSING -> "New letter every";
             case SCRAMBLE -> "First-letter hint";
-            case MATH -> "Difficulty";
+            case MATH, QA -> "Difficulty";
             case TYPE -> "Code length";
             case NUMBER -> "Range";
             default -> null;
@@ -55,6 +55,7 @@ public enum GameType {
             case MATH -> new String[]{"Easy", "Medium", "Hard"};
             case TYPE -> new String[]{"5", "8", "12"};
             case NUMBER -> new String[]{"1-50", "1-100", "1-500", "1-1000"};
+            case QA -> new String[]{"Any", "Easy", "Medium", "Hard"};
             default -> new String[]{""};
         };
     }

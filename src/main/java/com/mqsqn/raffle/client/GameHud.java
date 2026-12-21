@@ -49,7 +49,7 @@ final class GameHud {
             rows.add(new Row(String.valueOf((m.remainingMs(now) + 999) / 1000), Ui.ACCENT, 3f, 4));
             rows.add(new Row(Ui.fit(font, m.type().description, inner), Ui.GRAY, 1f, 0));
         } else {
-            for (String line : Ui.wrap(font, m.prompt(), inner, 4)) rows.add(new Row(line, Ui.WHITE, 1f, 2));
+            for (String line : Ui.wrap(font, m.prompt(), (int) (inner / 1.3f), 5)) rows.add(new Row(line, Ui.WHITE, 1.3f, 2));
             String big = m.display(now);
             if (!big.isEmpty()) {
                 float scale = Math.min(2.2f, inner / (float) Math.max(1, Ui.width(font, big)));
@@ -76,6 +76,10 @@ final class GameHud {
             if (!hint.isEmpty()) rows.add(new Row(hint, Ui.GREEN, 1f, 3));
             rows.add(new Row(m.type().kind == GameType.Kind.CHOICE ? "Type 1-4 in chat - one guess!"
                     : "Type your answer in chat!", Ui.GREEN, 1f, 3));
+            for (String guess : m.recent()) rows.add(new Row(Ui.fit(font, guess, inner), Ui.GRAY, 1f, 1));
+            if (m.entrantsOnly()) {
+                rows.add(new Row("Entrants only: " + RaffleManager.INSTANCE.entrantCount(), Ui.GRAY, 1f, 3));
+            }
         }
         rows.add(new Row(Ui.fit(font, (m.isTest() ? "TEST  -  " : "") + "Prize: " + m.prize(), inner), Ui.GRAY, 1f, 0));
         return rows;

@@ -30,8 +30,9 @@ public final class RaffleHud {
         switch (m.state()) {
             case RUNNING: {
                 long secs = (m.remainingMs() + 999) / 1000;
+                String latest = String.join(", ", m.visibleEntrants().stream().limit(3).map(RaffleManager.Entrant::display).toList());
                 return new Data(m.prize(), m.keyword(), true, tag, m.entrantCount() + " entered", "",
-                        "TIME LEFT", RaffleConfig.formatDuration(secs), Ui.WHITE, "", false);
+                        "TIME LEFT", RaffleConfig.formatDuration(secs), Ui.WHITE, latest, false);
             }
             case ELIMINATING: {
                 RaffleManager.Entrant e = m.lastEliminated();
@@ -41,8 +42,8 @@ public final class RaffleHud {
             }
             case SPINNING: {
                 RaffleManager.Entrant c = m.spinCurrent();
-                return new Data(m.prize(), "", false, tag, m.wheelSize() + " on the wheel", "Spinning the wheel...",
-                        "SPINNING", c == null ? "..." : c.display(), Ui.WHITE,
+                return new Data(m.prize(), "", false, tag, m.entrantCount() + " entered", "Drawing a winner...",
+                        "DRAWING", c == null ? "..." : c.display(), Ui.WHITE,
                         c == null || c.sameName() ? "" : c.handle(), m.mode() == RaffleManager.Mode.WHEEL);
             }
             default: {
@@ -119,6 +120,23 @@ public final class RaffleHud {
         if (n > 1 && n <= 40 && Math.min(into, slice - into) * d < 0.9) return 0xFF101018;
         int c = sliceColor(idx, n);
         return d < r * 0.62 ? darken(c) : c;                // two-tone slices
+    }
+
+    /** Names along the slices of the big wheel. */
+    static void wheelNames(GuiGraphics g, Font font, int cx, int cy, int radius, double rot) {
+        RaffleManager m = RaffleManager.INSTANCE;
+        int n = m.wheelSize();
+        if (n == 0 || n > 24) return; // too thin to read; the name under the pointer is shown below
+        float scale = n > 12 ? 0.55f : 0.75f;
+        for (int i = 0; i < n; i++) {
+            g.pose().pushMatrix();
+            g.pose().translate((float) cx, (float) cy);
+            g.pose().rotate((float) (rot + (i + 0.5) * Math.PI * 2 / n - Math.PI / 2));
+            g.pose().translate(radius * 0.3f, 0f);
+            g.pose().scale(scale, scale);
+            Ui.text(g, font, Ui.fit(font, m.reelName(i).display(), (int) (radius * 0.58f / scale)), 0, -4, 0xFF101018);
+            g.pose().popMatrix();
+        }
     }
 
     static void drawWheel(GuiGraphics g, int cx, int cy, int radius, int n, double rot) {
@@ -219,10 +237,11 @@ public final class RaffleHud {
     /** Registered with Fabric's HUD API in MqsqnRaffleClient. */
     public static void renderHudElement(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (!RaffleConfig.showHud || !RaffleManager.INSTANCE.hudActive()) return;
+        boolean game = GameManager.INSTANCE.visible(System.currentTimeMillis(), RaffleConfig.winnerSeconds);
+        if (!RaffleConfig.showHud || (!game && !RaffleManager.INSTANCE.hudActive())) return;
         if (mc.screen instanceof HudEditScreen) return;
         Font font = mc.font;
-        if (GameManager.INSTANCE.visible(System.currentTimeMillis(), RaffleConfig.winnerSeconds)) {
+        if (game) {
             GameHud.renderOverlay(g, font);
             return;
         }

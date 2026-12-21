@@ -41,6 +41,7 @@ public final class GameManager {
     private static final String[] TEST_NAMES = {"Alex", "Bella", "Carter", "Daisy"};
 
     private final Random random;
+    private final List<String> recent = new ArrayList<>();
     private final Map<String, Score> scores = new LinkedHashMap<>();
     private final Map<String, Score> blitz = new LinkedHashMap<>();
     private final Map<String, Long> lastGuess = new HashMap<>();
@@ -90,6 +91,8 @@ public final class GameManager {
     public String answer() { return answerShown; }
     public String feedback() { return feedback; }
     public List<String> choices() { return choices; }
+    public List<String> recent() { return recent; }
+    public boolean entrantsOnly() { return entrantsOnly; }
     public RaffleManager.Entrant winner() { return winner; }
     public boolean matchWin() { return matchWin; }
     public long winMs() { return winMs; }
@@ -178,10 +181,17 @@ public final class GameManager {
     private String[] pick() {
         List<String[]> all = QuestionBank.load(type.bank, fields(type.kind));
         Set<String> seen = used.computeIfAbsent(type, t -> new HashSet<>());
+        if (type.kind == GameType.Kind.QA && settings.option > 0) {
+            String level = new String[]{"easy", "medium", "hard"}[settings.option - 1];
+            // lines without a level (your own files) fit every difficulty
+            List<String[]> fit = all.stream().filter(f -> f.length < 3 || f[2].equalsIgnoreCase(level)).toList();
+            if (!fit.isEmpty()) all = fit;
+        }
+        List<String[]> all2 = all;
         List<String[]> fresh = all.stream().filter(f -> !seen.contains(String.join("|", f))).toList();
         if (fresh.isEmpty()) {
             seen.clear();
-            fresh = all;
+            fresh = all2;
         }
         String[] chosen = fresh.get(random.nextInt(fresh.size()));
         seen.add(String.join("|", chosen));
@@ -212,6 +222,7 @@ public final class GameManager {
         blitz.clear();
         lastGuess.clear();
         answeredChoice.clear();
+        recent.clear();
         winner = null;
         matchWin = false;
         closest = null;
@@ -399,6 +410,9 @@ public final class GameManager {
         }
         if (type.kind == GameType.Kind.NUMBER && !comment.trim().matches("\\d{1,6}[.!?]*")) return false;
         lastGuess.put(id, now);
+        String guess = comment.trim();
+        recent.add(display + ": " + (guess.length() > 40 ? guess.substring(0, 40) : guess));
+        if (recent.size() > 3) recent.remove(0);
 
         if (type.kind == GameType.Kind.NUMBER) return numberGuess(who, comment.trim(), now);
         if (type.kind == GameType.Kind.BLITZ) {

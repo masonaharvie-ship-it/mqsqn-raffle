@@ -18,7 +18,7 @@ public final class RaffleScreen extends Screen {
     private static final int LIST_ROWS = 14;
     private static final int LIST_W = 156;
 
-    private static final int GIVEAWAY = 0, GAMES = 1, VISUALS = 2, CHAT = 3;
+    private static final int GIVEAWAY = 0, MODES = 1, VISUALS = 2, CHAT = 3;
 
     private EditBox prizeBox, keywordBox, userBox, durBox;
     private long openedAt, switchedAt;
@@ -27,9 +27,14 @@ public final class RaffleScreen extends Screen {
     private String search = "";
     private int chatBack, chatRows;
     private FlatButton startBtn, drawBtn, hudBtn, editHudBtn, modeBtn;
-    private FlatButton gameBtn, skipBtn, testGameBtn, resetBtn;
+    private FlatButton skipBtn, testBtn, stopBtn;
+    private int category = -1;
+    private static final int[] DURATIONS = {30, 60, 120, 300, 600, 900};
+    private static final int[] WINNER_COUNTS = {1, 2, 3, 5, 10};
+    private static final int[] ANIMATIONS = {3, 5, 7, 10, 15};
     private SmoothBox questionBox, answerBox;
     private int left, top, scroll;
+    private final List<FlatButton> tabButtons = new ArrayList<>();
     private boolean keywordBad, durBad;
     private String notice = "";
     private long noticeUntil;
@@ -47,13 +52,16 @@ public final class RaffleScreen extends Screen {
         if (openedAt == 0) openedAt = System.currentTimeMillis();
         Ui.apply();
 
-        String[] tabs = {"GIVEAWAY", "GAMES", "VISUALS", "LIVE CHAT"};
+        String[] tabs = {"GIVEAWAY", "MODES", "VISUALS", "LIVE CHAT"};
+        tabButtons.clear();
         for (int i = 0; i < tabs.length; i++) {
             final int n = i;
-            addRenderableWidget(new FlatButton(tabs[i], left + 34 + i * 84, top - 19, 80, 16, f -> switchTab(n))).selected = tab == i;
+            FlatButton tabButton = addRenderableWidget(new FlatButton(tabs[i], left + 34 + i * 84, top - 19, 80, 16, f -> switchTab(n)));
+            tabButton.selected = tab == i;
+            tabButtons.add(tabButton);
         }
-        if (tab == GAMES) {
-            initGames();
+        if (tab == MODES) {
+            initModes();
             return;
         }
         if (tab == VISUALS) {
@@ -96,9 +104,8 @@ public final class RaffleScreen extends Screen {
         addRenderableWidget(new FlatButton("10m", x0 + 164, top + 117, 36, 18, b -> durBox.setValue("10m")));
 
         modeBtn = addRenderableWidget(new FlatButton("MODE", x0, top + 161, fw, 18, b -> {
-            RaffleConfig.mode = RaffleConfig.mode.next();
-            RaffleConfig.save();
-            refresh();
+            category = 0;
+            switchTab(MODES);
         }));
 
         startBtn = addRenderableWidget(new FlatButton("START GIVEAWAY", x0, top + 182, 99, 20, b -> onStart()));
@@ -116,107 +123,153 @@ public final class RaffleScreen extends Screen {
         refresh();
     }
 
-    private void initGames() {
-        GameOptions o = RaffleConfig.games;
-        GameType[] games = GameType.values();
-        for (int i = 0; i < games.length; i++) {
-            GameType t = games[i];
-            addRenderableWidget(new FlatButton(t.label, left + 14 + (i % 2) * 100, top + 28 + (i / 2) * 19, 98, 17, f -> {
-                o.selected = t;
-                RaffleConfig.save();
+    private void initModes() {
+        Modes.Info sel = Modes.selected();
+        if (category < 0) category = sel.category();
+        for (int i = 0; i < Modes.CATEGORIES.length; i++) {
+            final int n = i;
+            addRenderableWidget(new FlatButton(Modes.CATEGORIES[i], left + 14 + i * 50, top + 28, 46, 15, f -> {
+                category = n;
                 rebuildWidgets();
-            })).selected = o.selected == t;
+            })).selected = category == i;
         }
-        GameType t = o.selected;
-        GameOptions.Settings set = o.get(t);
-        boolean custom = t.kind == GameType.Kind.CUSTOM;
-        int x = left + 222, row = 0;
-        setting(x, row++, "Time: " + set.time + "s", () -> set.time = GameOptions.next(GameOptions.TIMES, set.time));
-        if (!custom) {
-            setting(x, row++, "Rounds to win: " + set.rounds, () -> set.rounds = GameOptions.next(GameOptions.ROUNDS, set.rounds));
+        int row = 0;
+        for (Modes.Info info : Modes.ALL) {
+            if (info.category() == category) addRenderableWidget(new ModeCard(info, left + 14, top + 46 + row++ * 34));
         }
-        setting(x, row++, "Guess cooldown: " + (set.cooldown == 0 ? "off" : set.cooldown + "s"),
-                () -> set.cooldown = GameOptions.next(GameOptions.COOLDOWNS, set.cooldown));
-        if (t.optionLabel() != null) {
-            setting(x, row, t.optionLabel() + ": " + t.optionChoices()[set.option],
-                    () -> set.option = (set.option + 1) % t.optionChoices().length);
-        }
+
+        GameOptions o = RaffleConfig.games;
+        int x = left + 218;
         questionBox = answerBox = null;
-        if (custom) {
-            questionBox = box(x, top + 112, 164, 27, 15, 90, "Type your question", o.customQuestion);
-            questionBox.setResponder(v -> o.customQuestion = v);
-            answerBox = box(x, top + 142, 164, 27, 15, 60, "answer; other answer", o.customAnswer);
-            answerBox.masked = true; // the menu may be on stream
-            answerBox.setResponder(v -> o.customAnswer = v);
+        row = 0;
+        if (sel.draw() != null) {
+            if (sel.draw() != RaffleManager.Mode.DRAW) {
+                setting(row++, "Duration: " + compactDuration(RaffleConfig.durationSeconds),
+                        () -> RaffleConfig.durationSeconds = GameOptions.next(DURATIONS, RaffleConfig.durationSeconds));
+            }
+            setting(row++, "Winners: " + RaffleConfig.winnerCount,
+                    () -> RaffleConfig.winnerCount = GameOptions.next(WINNER_COUNTS, RaffleConfig.winnerCount));
+            setting(row++, "Animation: " + RaffleConfig.animSeconds + "s",
+                    () -> RaffleConfig.animSeconds = GameOptions.next(ANIMATIONS, RaffleConfig.animSeconds));
+            if (sel.draw() != RaffleManager.Mode.DRAW && sel.draw() != RaffleManager.Mode.LAST_STANDING) {
+                setting(row++, "Duplicate entries: " + (RaffleConfig.duplicates ? "up to " + RaffleManager.MAX_TICKETS : "off"),
+                        () -> RaffleConfig.duplicates = !RaffleConfig.duplicates);
+            }
+            setting(row++, "Can win more than once: " + onOff(RaffleConfig.repeatDraw),
+                    () -> RaffleConfig.repeatDraw = !RaffleConfig.repeatDraw);
+            if (sel.draw() != RaffleManager.Mode.DRAW) {
+                SmoothBox word = box(x, top + 148, 168, 26, 14, 24, "enter", RaffleConfig.keyword);
+                word.setResponder(v -> { if (RaffleConfig.validKeyword(v.trim())) RaffleConfig.keyword = v.trim(); });
+                questionBox = word;
+            }
+        } else {
+            GameType t = sel.game();
+            o.selected = t;
+            GameOptions.Settings set = o.get(t);
+            boolean custom = t.kind == GameType.Kind.CUSTOM;
+            setting(row++, "Time: " + set.time + "s", () -> set.time = GameOptions.next(GameOptions.TIMES, set.time));
+            if (!custom) setting(row++, "Rounds to win: " + set.rounds, () -> set.rounds = GameOptions.next(GameOptions.ROUNDS, set.rounds));
+            setting(row++, "Guess cooldown: " + (set.cooldown == 0 ? "off" : set.cooldown + "s"),
+                    () -> set.cooldown = GameOptions.next(GameOptions.COOLDOWNS, set.cooldown));
+            if (t.optionLabel() != null) {
+                setting(row++, t.optionLabel() + ": " + t.optionChoices()[set.option],
+                        () -> set.option = (set.option + 1) % t.optionChoices().length);
+            }
+            setting(row++, o.entrantsOnly ? "Players: entrants only" : "Players: everyone", () -> o.entrantsOnly = !o.entrantsOnly);
+            setting(row++, "Can win more than once: " + onOff(o.repeatWinners), () -> o.repeatWinners = !o.repeatWinners);
+            if (custom) {
+                questionBox = box(x, top + 130, 168, 26, 14, 90, "Type your question", o.customQuestion);
+                questionBox.setResponder(v -> o.customQuestion = v);
+                answerBox = box(x, top + 158, 168, 26, 14, 60, "answer; other answer", o.customAnswer);
+                answerBox.masked = true; // the menu may be on stream
+                answerBox.setResponder(v -> o.customAnswer = v);
+            }
         }
 
-        gameBtn = addRenderableWidget(new FlatButton("START GAME", x, top + 180, 164, 20, f -> onGame(false)));
-        gameBtn.selected = true;
-        skipBtn = addRenderableWidget(new FlatButton("SKIP / REVEAL", x, top + 203, 164, 18,
+        startBtn = addRenderableWidget(new FlatButton("START", x, top + 188, 168, 20, f -> {
+            String problem = Modes.start(Modes.selected(), false);
+            if (problem != null) notice(problem);
+            else minecraft.setScreen(null);
+        }));
+        startBtn.selected = true;
+        stopBtn = addRenderableWidget(new FlatButton("Stop", x, top + 210, 83, 17, f -> { Modes.stop(); notice("Stopped."); }));
+        addRenderableWidget(new FlatButton("Reset", x + 85, top + 210, 83, 17, f -> {
+            Modes.reset();
+            notice("Entrants and winners cleared.");
+        }));
+        boolean instant = sel.draw() == RaffleManager.Mode.DRAW;
+        skipBtn = addRenderableWidget(new FlatButton("Skip / reveal", x, top + 229, 83, 16,
                 f -> GameManager.INSTANCE.skip(System.currentTimeMillis())));
-        testGameBtn = addRenderableWidget(new FlatButton("TEST (pretend viewers)", x, top + 224, 164, 18, f -> onGame(true)));
-
-        resetBtn = addRenderableWidget(new FlatButton("Reset past winners", left + 14, top + 208, 198, 16, f -> {
-            GameManager.INSTANCE.resetWinners();
-            notice("Everyone can win again.");
+        testBtn = addRenderableWidget(new FlatButton("Test", x + 85, top + 229, 83, 16, f -> {
+            String problem = Modes.start(Modes.selected(), true);
+            if (problem != null) notice(problem);
+            else minecraft.setScreen(null);
         }));
-        addRenderableWidget(new FlatButton(o.entrantsOnly ? "Play: entrants" : "Play: everyone", left + 14, top + 227, 98, 16, f -> {
-            o.entrantsOnly = !o.entrantsOnly;
-            RaffleConfig.save();
-            rebuildWidgets();
-        }));
-        addRenderableWidget(new FlatButton("Repeat wins: " + onOff(o.repeatWinners), left + 114, top + 227, 98, 16, f -> {
-            o.repeatWinners = !o.repeatWinners;
-            RaffleConfig.save();
-            rebuildWidgets();
-        }));
+        testBtn.visible = !instant;
+        skipBtn.visible = sel.game() != null;
         refresh();
     }
 
-    private void setting(int x, int row, String label, Runnable change) {
-        addRenderableWidget(new FlatButton(label, x, top + 72 + row * 19, 164, 17, f -> {
+    private void setting(int row, String label, Runnable change) {
+        addRenderableWidget(new FlatButton(label, left + 218, top + 68 + row * 15, 168, 14, f -> {
             change.run();
             RaffleConfig.save();
             rebuildWidgets();
         }));
     }
 
-    private void onGame(boolean test) {
-        GameManager games = GameManager.INSTANCE;
-        RaffleManager raffle = RaffleManager.INSTANCE;
-        if (!test && games.busy()) {
-            games.stop();
-            notice("Game stopped.");
-            return;
+    private final class ModeCard extends AbstractWidget {
+        private final Modes.Info info;
+
+        ModeCard(Modes.Info info, int x, int y) {
+            super(x, y, 196, 31, Component.literal(info.name()));
+            this.info = info;
         }
-        if (active(raffle.state())) { notice("Cancel the giveaway first."); return; }
-        if (RaffleConfig.prize.isBlank()) { notice("Type a prize first."); return; }
-        if (!test && RaffleConfig.games.entrantsOnly && raffle.entrantCount() == 0) {
-            notice("No entrants yet - run a giveaway or play: everyone.");
-            return;
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            boolean chosen = info == Modes.selected(), live = info == Modes.running();
+            Ui.rounded(g, getX(), getY(), getWidth(), getHeight(),
+                    chosen ? Ui.mix(Ui.PANEL_LIGHT, Ui.nested(Ui.ACCENT), 0.45f) : Ui.PANEL_LIGHT);
+            Ui.border(g, getX(), getY(), getWidth(), getHeight(),
+                    live ? Ui.GREEN : chosen || isHovered() ? Ui.ACCENT : 0x22FFFFFF);
+            Ui.text(g, font, Ui.fit(font, info.name(), live ? 140 : 182), getX() + 7, getY() + 6, Ui.WHITE);
+            if (live) Ui.text(g, font, "Running", getX() + 189 - Ui.width(font, "Running"), getY() + 6, Ui.GREEN);
+            g.pose().pushMatrix();
+            g.pose().translate((float) (getX() + 7), (float) (getY() + 19));
+            g.pose().scale(0.75f, 0.75f);
+            Ui.text(g, font, Ui.fit(font, info.description(), 242), 0, 0, Ui.GRAY);
+            g.pose().popMatrix();
         }
-        RaffleConfig.showHud = true;
-        RaffleConfig.save();
-        String problem = games.start(RaffleConfig.games.selected, RaffleConfig.games, RaffleConfig.prize,
-                raffle::isEntrant, test, System.currentTimeMillis());
-        if (problem != null) notice(problem);
-        else minecraft.setScreen(null);
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            Modes.select(info);
+            rebuildWidgets();
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
     }
 
-    private void paintGames(GuiGraphics g) {
-        GameType t = RaffleConfig.games.selected;
-        int x = left + 222;
-        Ui.text(g, font, t.label, x, top + 30, Ui.ACCENT);
+    private void paintModes(GuiGraphics g) {
+        Modes.Info sel = Modes.selected();
+        int x = left + 218;
+        Ui.text(g, font, Ui.fit(font, sel.name(), 168), x, top + 30, Ui.ACCENT);
         int y = top + 42;
-        for (String line : Ui.wrap(font, t.description, 164, 3)) {
+        for (String line : Ui.wrap(font, sel.game() != null ? sel.description()
+                : sel.description() + " " + RaffleManager.INSTANCE.entrantCount() + " entered.", 168, 2)) {
             Ui.text(g, font, line, x, y, Ui.GRAY);
-            y += 9;
+            y += 10;
         }
-        if (questionBox != null) {
-            card(g, x, top + 112, 164, 27, 1, "QUESTION", questionBox);
-            card(g, x, top + 142, 164, 27, 2, "CORRECT ANSWER", answerBox);
+        if (questionBox != null && sel.draw() != null) card(g, x, top + 148, 168, 26, 2, "ENTRY WORD", questionBox);
+        if (answerBox != null) {
+            card(g, x, top + 130, 168, 26, 1, "QUESTION", questionBox);
+            card(g, x, top + 158, 168, 26, 2, "CORRECT ANSWER", answerBox);
         }
-        paintStatus(g, left + 14, top + 184);
+        paintStatus(g, left + 14, top + 222);
     }
 
     private void initVisuals() {
@@ -366,7 +419,7 @@ public final class RaffleScreen extends Screen {
     }
 
     private void onTest() {
-        if (active(RaffleManager.INSTANCE.state())) { notice("Cancel the current giveaway first."); return; }
+        if (RaffleManager.INSTANCE.busy()) { notice("Cancel the current giveaway first."); return; }
         if (GameManager.INSTANCE.busy()) { notice("Stop the chat game first."); return; }
         GameManager.INSTANCE.stop();
         RaffleConfig.showHud = true;
@@ -395,14 +448,9 @@ public final class RaffleScreen extends Screen {
         noticeUntil = System.currentTimeMillis() + 4000;
     }
 
-    private static boolean active(RaffleManager.State st) {
-        return st == RaffleManager.State.RUNNING || st == RaffleManager.State.ELIMINATING
-                || st == RaffleManager.State.SPINNING;
-    }
-
     private void onStart() {
         RaffleManager m = RaffleManager.INSTANCE;
-        if (active(m.state())) {
+        if (m.busy()) {
             m.cancel();
             notice("Giveaway cancelled.");
             return;
@@ -431,20 +479,22 @@ public final class RaffleScreen extends Screen {
     }
 
     private void refresh() {
-        if (tab == GAMES && gameBtn != null) {
-            boolean busy = GameManager.INSTANCE.busy();
+        if (tab == MODES && stopBtn != null) {
+            Modes.Info live = Modes.running();
             GameManager.Phase phase = GameManager.INSTANCE.phase();
-            gameBtn.setMessage(Component.literal(busy ? "STOP GAME" : "START GAME"));
+            startBtn.setMessage(Component.literal(live == null ? "START" : live == Modes.selected() ? "RUNNING" : "START (stop current first)"));
+            startBtn.active = live != Modes.selected();
+            stopBtn.active = live != null || GameManager.INSTANCE.visible(System.currentTimeMillis(), RaffleConfig.winnerSeconds)
+                    || RaffleManager.INSTANCE.hudActive();
             skipBtn.active = phase == GameManager.Phase.COUNTDOWN || phase == GameManager.Phase.OPEN;
-            testGameBtn.active = !busy;
-            resetBtn.setMessage(Component.literal("Reset past winners (" + GameManager.INSTANCE.pastWinnerCount() + ")"));
+            testBtn.active = live == null;
         }
         if (tab != GIVEAWAY) return;
         RaffleManager m = RaffleManager.INSTANCE;
         RaffleManager.State st = m.state();
         RaffleManager.Mode cm = RaffleConfig.mode;
-        startBtn.setMessage(Component.literal(active(st) ? "CANCEL" : "START GIVEAWAY"));
-        drawBtn.active = st == RaffleManager.State.RUNNING || st == RaffleManager.State.ENDED;
+        startBtn.setMessage(Component.literal(m.busy() ? "CANCEL" : "START GIVEAWAY"));
+        drawBtn.active = st == RaffleManager.State.RUNNING || (st == RaffleManager.State.ENDED && !m.busy());
         String drawLabel;
         if (st == RaffleManager.State.RUNNING) {
             drawLabel = cm == RaffleManager.Mode.LAST_STANDING ? "END & ELIMINATE"
@@ -457,7 +507,7 @@ public final class RaffleScreen extends Screen {
         }
         drawBtn.setMessage(Component.literal(drawLabel));
         modeBtn.setMessage(Component.literal("MODE: " + RaffleConfig.mode.label));
-        modeBtn.active = !active(st);
+        modeBtn.active = !m.busy();
         hudBtn.setMessage(Component.literal(RaffleConfig.showHud ? "HUD: ON" : "HUD: OFF"));
     }
 
@@ -502,6 +552,8 @@ public final class RaffleScreen extends Screen {
             case SPINNING -> "SPINNING";
             case ENDED -> "ENDED";
         };
+        Modes.Info live = Modes.running();
+        if (GameManager.INSTANCE.busy() && live != null) state = Ui.fit(font, live.name(), 150);
         Ui.text(g, font, state, left + PW - 8 - Ui.width(font, state), top + 8, m.state() == RaffleManager.State.ENDED ? Ui.GRAY : Ui.GREEN);
 
         // page slide when switching tabs, with trailing streaks as motion blur
@@ -523,16 +575,21 @@ public final class RaffleScreen extends Screen {
             card(g, x0, top + 117, 86, 18, 4, "", durBox);
             paintStatus(g, x0, top + 139);
             paintRight(g);
-        } else if (tab == GAMES) {
-            paintGames(g);
+        } else if (tab == MODES) {
+            paintModes(g);
         } else if (tab == VISUALS) {
             Ui.text(g, font, "THEME", left + 14, top + 28, Ui.GRAY);
         } else {
             paintChat(g);
             field(g, left + 14, top + 28, 190, searchBox);
         }
+        tabButtons.forEach(b -> b.visible = false); // the top tabs must not slide with the page
         super.render(g, mouseX, mouseY, delta);
         g.pose().popMatrix();
+        tabButtons.forEach(b -> {
+            b.visible = true;
+            b.render(g, mouseX, mouseY, delta);
+        });
         g.pose().popMatrix();
     }
 

@@ -10,12 +10,14 @@ Rewrite of MQSQN Raffle 2.0.0 (CC0). Fabric, Minecraft 1.21.11, Java 21.
 - Auto-draws a winner when the timer ends (config `auto.pick`), announces in your chat and plays a sound.
 - Same bridge protocol and port (8765) as 2.0.0, so your old connector still works.
 
-## Chat games (GAMES tab)
-Type a prize, pick a game, set its options and press START GAME. The first correct chat message wins;
-messages are judged in the order they arrive. TEST plays a round with pretend viewers.
+## Modes (MODES tab)
+Pick a category, click a mode, set its options, press START. Only one mode runs at a time.
+Stop ends it and keeps the entrants; Reset also clears entrants and past winners.
 
-Trivia Race, Minecraft Trivia, Quick Pick, Guess the Block / Mob / Item, Word Scramble, Missing Letters,
-Backwards Word, Math Race, Riddle Me This, Type Race, Guess the Number, Category Blitz, Your Question.
+- Draws: Raffle, Wheel, Slot Machine, Last One Standing, Random Winner.
+- Quiz: Trivia Race, Minecraft Trivia, Riddle Challenge, Quick Pick, Your Question.
+- Guess: Minecraft Block, Minecraft Mob, Item From Clues, Number, Category Blitz.
+- Speed: Word Scramble, Complete the Word, Backwards Word, Math Race, Type Race.
 
 - Answers ignore case, punctuation, spacing and a leading "the". The whole message must be the answer.
 - Settings per game: time, rounds to win, guess cooldown, plus difficulty / clue speed / range.
@@ -24,7 +26,7 @@ Backwards Word, Math Race, Riddle Me This, Type Race, Guess the Number, Category
 
 ### Your own questions
 Put a file with the same name in `config/mqsqn-raffle/games/` to replace a built-in list:
-`trivia.txt`, `minecraft_trivia.txt`, `riddles.txt` (`question|answer;other answer`),
+`trivia.txt`, `minecraft_trivia.txt`, `riddles.txt` (`question|answer;other answer`, optionally `|easy`, `|medium` or `|hard`),
 `quick_pick.txt` (`question|right|wrong|wrong|wrong`), `blocks.txt`, `mobs.txt`, `items.txt`
 (`answer;alias|clue|clue|clue`), `words.txt` (one word per line), `categories.txt`
 (`category|answer;alias|answer|...`). Save as UTF-8.

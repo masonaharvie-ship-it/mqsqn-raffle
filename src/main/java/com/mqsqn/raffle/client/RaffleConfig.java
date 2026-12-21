@@ -50,6 +50,12 @@ public final class RaffleConfig {
     public static int accentHue = -1;
     public static int accent2Hue = -1;
 
+    public static int winnerCount = 1;
+    public static int animSeconds = 7;
+    public static boolean duplicates = false;
+    public static boolean repeatDraw = false;
+    public static String selectedMode = "Raffle";
+
     public static final GameOptions games = new GameOptions();
 
     private RaffleConfig() {}
@@ -137,6 +143,11 @@ public final class RaffleConfig {
         winnerSeconds = Math.max(3, Math.min(30, parseInt(p.getProperty("winner.seconds"), 8)));
         accentHue = Math.max(-1, Math.min(360, parseInt(p.getProperty("ui.hue"), -1)));
         accent2Hue = Math.max(-1, Math.min(360, parseInt(p.getProperty("ui.hue2"), -1)));
+        winnerCount = Math.max(1, Math.min(10, parseInt(p.getProperty("draw.winners"), 1)));
+        animSeconds = Math.max(3, Math.min(15, parseInt(p.getProperty("draw.animation"), 7)));
+        duplicates = Boolean.parseBoolean(p.getProperty("draw.duplicates", "false"));
+        repeatDraw = Boolean.parseBoolean(p.getProperty("draw.repeat", "false"));
+        selectedMode = p.getProperty("modes.selected", "Raffle");
         games.load(p);
         Ui.apply();
         bridgePort = Math.max(1024, Math.min(65535, parseInt(p.getProperty("bridge.port"), 8765)));
@@ -173,6 +184,11 @@ public final class RaffleConfig {
         p.setProperty("ui.hue2", String.valueOf(accent2Hue));
         p.setProperty("bridge.port", String.valueOf(bridgePort));
         p.setProperty("bridge.token", bridgeToken);
+        p.setProperty("draw.winners", String.valueOf(winnerCount));
+        p.setProperty("draw.animation", String.valueOf(animSeconds));
+        p.setProperty("draw.duplicates", String.valueOf(duplicates));
+        p.setProperty("draw.repeat", String.valueOf(repeatDraw));
+        p.setProperty("modes.selected", selectedMode);
         games.store(p);
         try {
             Files.createDirectories(FILE.getParent());

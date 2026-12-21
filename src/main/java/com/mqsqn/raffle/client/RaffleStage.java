@@ -42,11 +42,12 @@ final class RaffleStage {
 
         if (m.state() == RaffleManager.State.SPINNING) {
             if (m.mode() == RaffleManager.Mode.SLOTS) reel(g, font, m);
-            else {
+            else if (m.mode() == RaffleManager.Mode.WHEEL) {
                 RaffleHud.drawWheel(g, 0, -2, 62, m.wheelSize(), m.wheelRotation());
+                RaffleHud.wheelNames(g, font, 0, -2, 62, m.wheelRotation());
                 RaffleManager.Entrant c = m.spinCurrent();
                 if (c != null) Ui.big(g, font, Ui.fit(font, c.display(), 150), 0, 70, 1.6f, Ui.WHITE);
-            }
+            } else shuffle(g, font, m);
         } else if (m.state() == RaffleManager.State.ELIMINATING) {
             lastStanding(g, font, m);
         } else if (m.winner() != null) {
@@ -55,25 +56,30 @@ final class RaffleStage {
         g.pose().popMatrix();
     }
 
+    private static void shuffle(GuiGraphics g, Font font, RaffleManager m) {
+        RaffleManager.Entrant c = m.spinCurrent();
+        if (c == null) return;
+        Ui.centered(g, font, "Picking from " + m.entrantCount(), 0, -50, Ui.CYAN);
+        Ui.rounded(g, -115, -24, 230, 48, Ui.PANEL_LIGHT);
+        Ui.big(g, font, Ui.fit(font, c.display(), 100), 0, -9, 2.2f, Ui.WHITE);
+        g.fill(-100, 40, -100 + (int) (200 * m.spinProgress()), 43, Ui.ACCENT);
+    }
+
     private static void reel(GuiGraphics g, Font font, RaffleManager m) {
-        double pos = m.reelPosition();
-        int base = (int) Math.floor(pos);
-        float speed = 1f - m.spinProgress();
-        Ui.rounded(g, -100, -20, 200, 36, Ui.PANEL_LIGHT);
-        for (int i = -2; i <= 3; i++) {
-            int y = (int) ((i - (pos - base - 0.5)) * 30) - 7;
-            if (y < -70 || y > 64) continue;
-            String name = Ui.fit(font, m.reelName(base + i).display(), 110);
-            int a = Math.max(40, 255 - Math.abs(y + 2) * 3);
-            if (RaffleConfig.blur && speed > 0.2f) {
-                for (int k = 1; k <= 3; k++) {
-                    Ui.big(g, font, name, 0, y - (int) (k * speed * 6), 1.6f, Ui.alpha(Ui.WHITE, a / (k + 2)));
-                }
+        Ui.big(g, font, "SLOT MACHINE", 0, -68, 1.5f, Ui.ACCENT);
+        for (int k = 0; k < 3; k++) {
+            int cx = (k - 1) * 82;
+            double pos = m.reelPosition(k);
+            int base = (int) Math.floor(pos);
+            Ui.rounded(g, cx - 39, -44, 78, 96, Ui.PANEL_LIGHT);
+            for (int i = -1; i <= 2; i++) {
+                int y = (int) ((i - (pos - base - 0.5)) * 30);
+                if (y < -38 || y > 40) continue;
+                int a = Math.max(60, 255 - Math.abs(y) * 5);
+                Ui.centered(g, font, Ui.fit(font, m.reelName(base + i).display(), 72), cx, y, Ui.alpha(Ui.WHITE, a));
             }
-            Ui.big(g, font, name, 0, y, 1.6f, Ui.alpha(Ui.WHITE, a));
+            Ui.border(g, cx - 39, -10, 78, 28, Ui.ACCENT);
         }
-        g.fill(-110, -3, -101, -1, Ui.ACCENT);
-        g.fill(101, -3, 110, -1, Ui.ACCENT);
     }
 
     private static void lastStanding(GuiGraphics g, Font font, RaffleManager m) {
@@ -81,6 +87,8 @@ final class RaffleStage {
         // with a big crowd only the people still in are listed
         if (all.size() > 24) all.removeIf(e -> !m.stillIn(e));
         Ui.centered(g, font, m.remainingCount() + " LEFT", 0, -76, Ui.CYAN);
+        g.fill(-100, -66, 100, -64, Ui.PANEL_LIGHT);
+        g.fill(-100, -66, -100 + (int) (200 * m.eliminationProgress()), -64, Ui.RED);
         for (int i = 0; i < Math.min(24, all.size()); i++) {
             RaffleManager.Entrant e = all.get(i);
             boolean alive = m.stillIn(e);
@@ -99,6 +107,15 @@ final class RaffleStage {
         String name = Ui.fit(font, w.display(), 75);
         Ui.big(g, font, name, 0, -12, 3f * grow + pulse, Ui.WHITE);
         Ui.centered(g, font, w.handle(), 0, 30, Ui.GRAY);
+        List<RaffleManager.Entrant> won = m.winners();
+        if (won.size() > 1) {
+            String names = "All winners: " + String.join(", ", won.stream().map(RaffleManager.Entrant::display).toList());
+            int y = 46;
+            for (String line : Ui.wrap(font, names, 244, 4)) {
+                Ui.centered(g, font, line, 0, y, Ui.CYAN);
+                y += 11;
+            }
+        }
         if (RaffleConfig.confetti) Ui.confetti(g, t);
     }
 }
