@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-mqsqn Raffle - TikTok LIVE bridge.
+MQSQN Raffle - TikTok LIVE bridge.
 
 Reads your TikTok @ from the mod's settings file, connects to your LIVE chat, and
 forwards every chat message to the mod over a loopback socket (127.0.0.1 only).

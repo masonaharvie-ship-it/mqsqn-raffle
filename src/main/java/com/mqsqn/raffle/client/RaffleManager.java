@@ -114,6 +114,7 @@ public final class RaffleManager {
     public Entrant winner() { return winner; }
     public Entrant lastEliminated() { return lastEliminated; }
     public int entrantCount() { return entrants.size(); }
+    public boolean isEntrant(String lowerCaseUser) { return entrants.containsKey(lowerCaseUser); }
     public int remainingCount() { return remaining.size(); }
 
     public long remainingMs() {

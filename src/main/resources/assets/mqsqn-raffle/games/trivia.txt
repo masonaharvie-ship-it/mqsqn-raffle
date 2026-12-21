@@ -1,0 +1,31 @@
+# question|answer;other accepted answer
+What is the capital of Japan?|Tokyo
+What planet is known as the Red Planet?|Mars
+How many sides does a hexagon have?|6;six
+What is the largest ocean on Earth?|Pacific;Pacific Ocean
+What gas do plants take in from the air?|carbon dioxide;CO2
+What is the fastest land animal?|cheetah
+How many continents are there on the seven-continent model?|7;seven
+What is the chemical symbol for gold?|Au
+Which country is home to the kangaroo?|Australia
+What is the largest planet in our solar system?|Jupiter
+How many legs does a spider have?|8;eight
+What is frozen water called?|ice
+What is the tallest animal in the world?|giraffe
+Which instrument has 88 keys?|piano
+What is the capital of France?|Paris
+How many minutes are in two hours?|120
+What colour do you get by mixing blue and yellow?|green
+What is the largest mammal?|blue whale
+Who wrote Romeo and Juliet?|Shakespeare;William Shakespeare
+What is the capital of Canada?|Ottawa
+What is the hardest natural material?|diamond
+How many players from one team are on a soccer pitch?|11;eleven
+What is the longest bone in the human body?|femur;thigh bone
+Which planet has the most famous rings?|Saturn
+What is the capital of Italy?|Rome
+How many colours are traditionally in a rainbow?|7;seven
+What do bees make?|honey
+What is the smallest prime number?|2;two
+Which organ pumps blood around the body?|heart
+What is the capital of Egypt?|Cairo

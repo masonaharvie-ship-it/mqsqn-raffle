@@ -50,6 +50,8 @@ public final class RaffleConfig {
     public static int accentHue = -1;
     public static int accent2Hue = -1;
 
+    public static final GameOptions games = new GameOptions();
+
     private RaffleConfig() {}
 
     public static boolean validKeyword(String s) { return s != null && KEYWORD.matcher(s).matches(); }
@@ -135,6 +137,7 @@ public final class RaffleConfig {
         winnerSeconds = Math.max(3, Math.min(30, parseInt(p.getProperty("winner.seconds"), 8)));
         accentHue = Math.max(-1, Math.min(360, parseInt(p.getProperty("ui.hue"), -1)));
         accent2Hue = Math.max(-1, Math.min(360, parseInt(p.getProperty("ui.hue2"), -1)));
+        games.load(p);
         Ui.apply();
         bridgePort = Math.max(1024, Math.min(65535, parseInt(p.getProperty("bridge.port"), 8765)));
         String t = p.getProperty("bridge.token", "");
@@ -170,10 +173,11 @@ public final class RaffleConfig {
         p.setProperty("ui.hue2", String.valueOf(accent2Hue));
         p.setProperty("bridge.port", String.valueOf(bridgePort));
         p.setProperty("bridge.token", bridgeToken);
+        games.store(p);
         try {
             Files.createDirectories(FILE.getParent());
             try (Writer w = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
-                p.store(w, "mqsqn Raffle settings");
+                p.store(w, "MQSQN Raffle settings");
             }
         } catch (IOException e) {
             MqsqnRaffle.LOGGER.error("Could not save raffle settings at {}", FILE, e);

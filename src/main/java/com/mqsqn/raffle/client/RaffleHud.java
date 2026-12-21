@@ -52,7 +52,7 @@ public final class RaffleHud {
                             "WINNER", "No winner", Ui.GRAY, "", false);
                 }
                 return new Data(m.prize(), "", false, tag, m.entrantCount() + " entered", "We have a winner!",
-                        "WINNER", w.display(), Ui.YELLOW, w.sameName() ? "" : w.handle(), m.wheelActive());
+                        "WINNER", w.display(), Ui.ACCENT, w.sameName() ? "" : w.handle(), m.wheelActive());
             }
         }
     }
@@ -222,6 +222,10 @@ public final class RaffleHud {
         if (!RaffleConfig.showHud || !RaffleManager.INSTANCE.hudActive()) return;
         if (mc.screen instanceof HudEditScreen) return;
         Font font = mc.font;
+        if (GameManager.INSTANCE.visible(System.currentTimeMillis(), RaffleConfig.winnerSeconds)) {
+            GameHud.renderOverlay(g, font);
+            return;
+        }
         if (RaffleStage.active()) {
             RaffleStage.render(g, font);
             return;

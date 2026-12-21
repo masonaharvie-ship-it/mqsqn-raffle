@@ -8,6 +8,9 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Tiny drawing helpers. Colors are ARGB; alpha must be set or text/fills are invisible in 1.21.6+. */
 final class Ui {
     static int BG = 0xF0141420;
@@ -45,8 +48,55 @@ final class Ui {
         ACCENT = RaffleConfig.accentHue < 0 ? 0xFF000000 | c[0] : hue(RaffleConfig.accentHue);
         CYAN = RaffleConfig.accent2Hue < 0 ? 0xFF000000 | c[1] : hue(RaffleConfig.accent2Hue);
         BG = alpha(c[2], alpha);
-        PANEL = alpha(c[3], alpha);
-        PANEL_LIGHT = alpha(c[4], alpha);
+        PANEL = nested(0xFF000000 | c[3]);
+        PANEL_LIGHT = nested(0xFF000000 | c[4]);
+    }
+
+    /** Scales a background color's alpha by the opacity setting. Never use on text, icons or borders. */
+    static int fade(int color) {
+        return alpha(color, (color >>> 24) * RaffleConfig.opacity / 100);
+    }
+
+    /**
+     * For surfaces drawn on top of the main panel. Stacked translucent layers add up, so these fade
+     * faster than the panel: still solid at 100%, gone at 0%, and see-through in between.
+     */
+    static int nested(int color) {
+        float o = RaffleConfig.opacity / 100f;
+        return alpha(color, Math.round((color >>> 24) * o * o * o));
+    }
+
+    static List<String> wrap(Font font, String s, int maxWidth, int maxLines) {
+        List<String> lines = new ArrayList<>();
+        String line = "";
+        for (String word : s.trim().split("\\s+")) {
+            String next = line.isEmpty() ? word : line + " " + word;
+            if (width(font, next) <= maxWidth || line.isEmpty()) {
+                line = next;
+            } else {
+                lines.add(line);
+                line = word;
+            }
+        }
+        if (!line.isEmpty()) lines.add(line);
+        if (lines.size() > maxLines) {
+            lines = new ArrayList<>(lines.subList(0, maxLines));
+            lines.set(maxLines - 1, lines.get(maxLines - 1) + "...");
+        }
+        lines.replaceAll(l -> fit(font, l, maxWidth));
+        return lines;
+    }
+
+    /** Burst from the current origin, {@code t} seconds after it started. */
+    static void confetti(GuiGraphics g, double t) {
+        int[] colors = {ACCENT, CYAN, YELLOW, GREEN, WHITE};
+        for (int i = 0; i < 90; i++) {
+            double angle = i * 2.399, v = 60 + (i * 37 % 110);
+            int x = (int) (Math.cos(angle) * v * t);
+            int y = (int) (Math.sin(angle) * v * t + 45 * t * t);
+            if (Math.abs(x) > g.guiWidth() / 2 || y > g.guiHeight() / 2) continue;
+            g.fill(x, y, x + 2 + i % 2, y + 3, colors[i % colors.length]);
+        }
     }
 
     static int hue(int degrees) {

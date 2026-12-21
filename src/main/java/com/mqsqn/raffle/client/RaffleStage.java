@@ -28,15 +28,15 @@ final class RaffleStage {
         float in = RaffleConfig.animations ? Math.min(1f, (System.currentTimeMillis() - startedAt) / 450f) : 1f;
         float pop = 1f + 2.7f * (float) Math.pow(in - 1, 3) + 1.7f * (float) Math.pow(in - 1, 2); // small overshoot
 
-        g.fill(0, 0, g.guiWidth(), g.guiHeight(), Ui.alpha(0, (int) (130 * in)));
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), Ui.fade(Ui.alpha(0, (int) (130 * in))));
         g.pose().pushMatrix();
         float size = Math.min(RaffleConfig.hudScale, Math.min(g.guiWidth() / 264f, g.guiHeight() / 204f));
         float px = 132 * size + Math.max(0, g.guiWidth() - 264 * size) * RaffleConfig.stageX / 100f;
         float py = 102 * size + Math.max(0, g.guiHeight() - 204 * size) * RaffleConfig.stageY / 100f;
         g.pose().translate(px, py);
         g.pose().scale(pop * size, pop * size);
-        Ui.rounded(g, -131, -101, 262, 202, Ui.alpha(Ui.ACCENT, 100));
         Ui.rounded(g, -130, -100, 260, 200, Ui.BG);
+        Ui.border(g, -130, -100, 260, 200, Ui.alpha(Ui.ACCENT, 180));
         Ui.flow(g, -126, -100, 252, 2);
         Ui.centered(g, font, (m.isTest() ? "TEST  -  " : "") + Ui.fit(font, m.prize(), 180), 0, -90, Ui.GRAY);
 
@@ -85,7 +85,7 @@ final class RaffleStage {
             RaffleManager.Entrant e = all.get(i);
             boolean alive = m.stillIn(e);
             int x = -122 + (i % 3) * 82, y = -62 + (i / 3) * 19;
-            Ui.rounded(g, x, y, 80, 17, alive ? Ui.PANEL_LIGHT : 0x60501820);
+            Ui.rounded(g, x, y, 80, 17, alive ? Ui.PANEL_LIGHT : Ui.nested(0x60501820));
             Ui.centered(g, font, Ui.fit(font, e.display(), 74), x + 40, y + 5, alive ? Ui.WHITE : 0x80FF6B6B);
         }
     }
@@ -95,18 +95,10 @@ final class RaffleStage {
         RaffleManager.Entrant w = m.winner();
         float grow = RaffleConfig.animations ? (float) Math.min(1.0, t / 0.4) : 1f;
         float pulse = RaffleConfig.animations ? (float) Math.sin(t * 4) * 0.08f : 0f;
-        Ui.big(g, font, "WINNER", 0, -50, 2f, Ui.YELLOW);
+        Ui.big(g, font, "WINNER", 0, -50, 2f, Ui.ACCENT);
         String name = Ui.fit(font, w.display(), 75);
         Ui.big(g, font, name, 0, -12, 3f * grow + pulse, Ui.WHITE);
         Ui.centered(g, font, w.handle(), 0, 30, Ui.GRAY);
-        if (!RaffleConfig.confetti) return;
-        int[] colors = {Ui.ACCENT, Ui.CYAN, Ui.YELLOW, Ui.GREEN, Ui.WHITE};
-        for (int i = 0; i < 90; i++) {
-            double angle = i * 2.399, v = 60 + (i * 37 % 110);
-            int x = (int) (Math.cos(angle) * v * t);
-            int y = (int) (Math.sin(angle) * v * t + 45 * t * t);
-            if (Math.abs(x) > g.guiWidth() / 2 || y > g.guiHeight() / 2) continue;
-            g.fill(x, y, x + 2 + i % 2, y + 3, colors[i % colors.length]);
-        }
+        if (RaffleConfig.confetti) Ui.confetti(g, t);
     }
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mqsqn-raffle",
   "version": "${version}",
-  "name": "mqsqn Raffle",
+  "name": "MQSQN Raffle",
   "description": "A TikTok LIVE giveaway manager for Minecraft with a movable HUD and countdown.",
   "authors": ["mqsqn2"],
   "license": "CC0-1.0",
