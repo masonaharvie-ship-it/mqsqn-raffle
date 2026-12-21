@@ -1,7 +1,7 @@
 package com.mqsqn.raffle.client;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ final class RaffleStage {
         return on;
     }
 
-    static void render(GuiGraphics g, Font font) {
+    static void render(GuiGraphicsExtractor g, Font font) {
         RaffleManager m = RaffleManager.INSTANCE;
         float in = RaffleConfig.animations ? Math.min(1f, (System.currentTimeMillis() - startedAt) / 450f) : 1f;
         float pop = 1f + 2.7f * (float) Math.pow(in - 1, 3) + 1.7f * (float) Math.pow(in - 1, 2); // small overshoot
@@ -56,7 +56,7 @@ final class RaffleStage {
         g.pose().popMatrix();
     }
 
-    private static void shuffle(GuiGraphics g, Font font, RaffleManager m) {
+    private static void shuffle(GuiGraphicsExtractor g, Font font, RaffleManager m) {
         RaffleManager.Entrant c = m.spinCurrent();
         if (c == null) return;
         Ui.centered(g, font, "Picking from " + m.entrantCount(), 0, -50, Ui.CYAN);
@@ -65,7 +65,7 @@ final class RaffleStage {
         g.fill(-100, 40, -100 + (int) (200 * m.spinProgress()), 43, Ui.ACCENT);
     }
 
-    private static void reel(GuiGraphics g, Font font, RaffleManager m) {
+    private static void reel(GuiGraphicsExtractor g, Font font, RaffleManager m) {
         Ui.big(g, font, "SLOT MACHINE", 0, -68, 1.5f, Ui.ACCENT);
         for (int k = 0; k < 3; k++) {
             int cx = (k - 1) * 82;
@@ -82,7 +82,7 @@ final class RaffleStage {
         }
     }
 
-    private static void lastStanding(GuiGraphics g, Font font, RaffleManager m) {
+    private static void lastStanding(GuiGraphicsExtractor g, Font font, RaffleManager m) {
         List<RaffleManager.Entrant> all = m.allEntrants();
         // with a big crowd only the people still in are listed
         if (all.size() > 24) all.removeIf(e -> !m.stillIn(e));
@@ -98,7 +98,7 @@ final class RaffleStage {
         }
     }
 
-    private static void winner(GuiGraphics g, Font font, RaffleManager m) {
+    private static void winner(GuiGraphicsExtractor g, Font font, RaffleManager m) {
         double t = (System.currentTimeMillis() - m.endedAtMs()) / 1000.0;
         RaffleManager.Entrant w = m.winner();
         float grow = RaffleConfig.animations ? (float) Math.min(1.0, t / 0.4) : 1f;

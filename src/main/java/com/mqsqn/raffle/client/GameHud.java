@@ -1,7 +1,7 @@
 package com.mqsqn.raffle.client;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +24,7 @@ final class GameHud {
         return p == GameManager.Phase.COUNTDOWN || p == GameManager.Phase.OPEN;
     }
 
-    static void renderOverlay(GuiGraphics g, Font font) {
+    static void renderOverlay(GuiGraphicsExtractor g, Font font) {
         if (hasPanel()) {
             int[] size = size(font);
             float s = RaffleConfig.hudScale;
@@ -91,7 +91,7 @@ final class GameHud {
         return new int[]{W, h + PAD - 2};
     }
 
-    static void panel(GuiGraphics g, Font font, int x, int y, float scale) {
+    static void panel(GuiGraphicsExtractor g, Font font, int x, int y, float scale) {
         GameManager m = GameManager.INSTANCE;
         long now = System.currentTimeMillis();
         int[] size = size(font);
@@ -118,7 +118,7 @@ final class GameHud {
         g.pose().popMatrix();
     }
 
-    private static void result(GuiGraphics g, Font font) {
+    private static void result(GuiGraphicsExtractor g, Font font) {
         GameManager m = GameManager.INSTANCE;
         long now = System.currentTimeMillis();
         double t = (now - m.phaseStart()) / 1000.0;
